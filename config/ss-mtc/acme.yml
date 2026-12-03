@@ -15,7 +15,7 @@ eab-credentials:
     'Test CA':
       mac-key-base64-encoded: true
       members:
-        'TEST:COM:4321':
+        'TEST:GOV:4321':
           auth-kid: keyid_2
           auth-mac-key: addfdbb19965e85623c124a88d085eae50a7f7f4f570989e3a320a81c3119625
           sign-kid: keyid_3

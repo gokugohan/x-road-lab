@@ -12,4 +12,4 @@ use-ssl-tls: true
 # should also be surrounded by quotation marks to allow for ':' (both single and double work).
 # When ordering Authentication Certificates, Security Server owner's Member ID is used.
 contacts:
-  'TEST:COM:4321': member2@example.org
+  'TEST:GOV:4321': member2@example.org

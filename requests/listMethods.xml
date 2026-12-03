@@ -2,7 +2,7 @@
     <SOAP-ENV:Header>
         <xrd:client iden:objectType="SUBSYSTEM">
             <iden:xRoadInstance>TEST</iden:xRoadInstance>
-            <iden:memberClass>COM</iden:memberClass>
+            <iden:memberClass>GOV</iden:memberClass>
             <iden:memberCode>4321</iden:memberCode>
             <iden:subsystemCode>TestClient</iden:subsystemCode>
         </xrd:client>

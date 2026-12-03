@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Government Data Exchange · X-Road Interoperability Pilot</title>
+  <meta name="description" content="X-Road interoperability pilot between the Ministry of Transport and Communications (DNTT) and the Ministry of Justice (DNRN): identity card validation.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231e40af'/%3E%3Cpath d='M9 9l14 14M23 9L9 23' stroke='white' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#overview">
+        <img class="brand-logo" src="assets/mtc-logo.png" alt="Ministry of Transport and Communications" width="44" height="44">
+        <span>Government Data Exchange<small>X-Road interoperability pilot · instance TEST</small></span>
+      </a>
+      <nav class="nav" aria-label="Main">
+        <span class="nav-label">X-Road pilot</span>
+        <a href="#overview" data-tab="overview"><i data-icon="activity"></i><span>Overview</span></a>
+        <a href="#demo" data-tab="demo"><i data-icon="play"></i><span>Live demo</span></a>
+        <a href="#how" data-tab="how"><i data-icon="shield"></i><span>How it works</span></a>
+        <a href="#environment" data-tab="environment"><i data-icon="server"></i><span>Environment</span></a>
+        <a href="#materials" data-tab="materials"><i data-icon="book"></i><span>Materials</span></a>
+        <a href="docs.html?doc=guide"><i data-icon="filecheck"></i><span>Guide</span></a>
+      </nav>
+    </div>
+  </header>
+  <div class="appbar">
+    <div class="crumbs"><span>Government Data Exchange</span><i data-icon="chevron"></i><strong id="crumb">Overview</strong></div>
+    <span class="env-badge" title="Test environment with fictional data">Test environment</span>
+  </div>
+
+  <!-- ===================== Overview ===================== -->
+  <div class="hero" data-view="overview">
+    <div class="hero-inner">
+      <div>
+        <span class="eyebrow">Interoperability pilot · MTC ⇄ MOJ</span>
+        <h1>Secure, trusted data exchange <em>between government institutions</em></h1>
+        <p>When a citizen applies for or renews a driver's license, DNTT must be sure the identity card (Bilhete de Identidade) is genuine and still valid.
+          Instead of photocopies or phone calls, DNTT asks the authoritative register, DNRN, in real time over X-Road.</p>
+        <div class="hero-actions">
+          <a class="btn accent lg" href="#demo"><i data-icon="play"></i> Run the demonstration</a>
+          <a class="btn btn-ghost lg" href="#how"><i data-icon="book"></i> How X-Road works</a>
+        </div>
+      </div>
+      <aside class="status-panel" aria-label="Platform status">
+        <h3><span>Platform status</span> <span class="live-dot" title="Refreshes every 15 seconds"></span></h3>
+        <div class="kpis">
+          <div class="kpi"><div class="kpi-value" id="kpi-online">–</div><div class="kpi-label">Components online</div></div>
+          <div class="kpi"><div class="kpi-value">2</div><div class="kpi-label">Security Servers</div></div>
+          <div class="kpi"><div class="kpi-value">2</div><div class="kpi-label">Member institutions</div></div>
+          <div class="kpi"><div class="kpi-value" id="kpi-exchanges">0</div><div class="kpi-label">Exchanges this session</div></div>
+          <div class="kpi wide"><div><div class="kpi-label">Live X-Road path DNTT → DNRN</div></div><div class="kpi-value" id="kpi-live"><span class="status checking">checking</span></div></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <main class="container">
+
+    <section data-view="overview">
+      <div class="section-head compact">
+        <div>
+          <span class="eyebrow">Business scenario</span>
+          <h2>Identity card validation for driver's license services</h2>
+        </div>
+      </div>
+      <div class="card usecase">
+        <div class="org consumer">
+          <div class="org-head">
+            <div class="org-icon logo"><img src="assets/mtc-logo.png" alt="Ministry of Transport and Communications logo" width="44" height="44"></div>
+            <div><h3>DNTT</h3><div class="ministry">Direcção Nacional dos Transportes Terrestres<br>Ministry of Transport and Communications</div></div>
+          </div>
+          <span class="tag consumer">Service consumer</span>
+          <dl>
+            <dt>Subsystem</dt><dd><code>TEST:GOV:4321:DNTT</code></dd>
+            <dt>Security Server</dt><dd><code>ss-mtc</code></dd>
+            <dt>Needs</dt><dd>Is this identity card valid?</dd>
+          </dl>
+        </div>
+        <div class="usecase-mid">
+          <span class="msg-chip req"><i data-icon="idcard"></i> Request: card number</span>
+          <div class="exchange-line" aria-hidden="true"></div>
+          <div class="exchange-label"><strong>X-Road</strong>signed · encrypted · logged · access-controlled</div>
+          <span class="msg-chip res"><i data-icon="check"></i> Response: valid / invalid</span>
+        </div>
+        <div class="org provider">
+          <div class="org-head">
+            <div class="org-icon"><i data-icon="landmark"></i></div>
+            <div><h3>DNRN</h3><div class="ministry">Direcção Nacional dos Registos e Notariado<br>Ministry of Justice</div></div>
+          </div>
+          <span class="tag provider">Service provider</span>
+          <dl>
+            <dt>Subsystem</dt><dd><code>TEST:GOV:1234:DNRN</code></dd>
+            <dt>Security Server</dt><dd><code>ss-moj</code></dd>
+            <dt>Service</dt><dd><code>IdentityCard</code> (REST)</dd>
+            <dt>Shares</dt><dd>Validity and expiry only, no personal data</dd>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== Live demo ===================== -->
+    <section data-view="demo" hidden>
+      <div class="section-head compact">
+        <div>
+          <span class="eyebrow">Live demonstration</span>
+          <h2>Validate an identity card through X-Road</h2>
+          <p class="section-lead">This page acts as the DNTT information system and sends a real request: ss-mtc signs it, ss-moj verifies it and asks DNRN.</p>
+        </div>
+      </div>
+
+      <div class="card demo">
+        <form class="demo-toolbar" id="demo-form" autocomplete="off">
+          <div class="field">
+            <label for="card-number">Identity card number (Bilhete de Identidade)</label>
+            <div class="input-row">
+              <input class="input" id="card-number" name="card" inputmode="numeric" maxlength="14" placeholder="10 digits" value="1002345674" aria-describedby="samples">
+              <button class="btn primary lg" id="run-btn" type="submit"><i data-icon="play"></i> Validate card</button>
+            </div>
+            <div class="samples" id="samples"><span class="muted">Test cards:</span></div>
+          </div>
+          <div>
+            <div class="mode-note" id="mode-note"></div>
+          </div>
+        </form>
+
+        <div class="demo-stage">
+          <div class="flow-wrap">
+            <div class="cs-plane" aria-label="Central Server and the Security Servers">
+              <div class="cs-box">
+                <span class="cs-icon"><i data-icon="globe"></i></span>
+                <span class="cs-text"><strong>Central Server</strong><small>global configuration · certificates · members</small></span>
+                <span class="status checking" id="cs-live">checking</span>
+              </div>
+              <span class="cs-off">Not on the message path</span>
+              <svg class="cs-links" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
+                <line x1="46" y1="0" x2="37.5" y2="40"></line><line x1="54" y1="0" x2="62.5" y2="40"></line>
+              </svg>
+              <span class="cs-label">Background download, about every minute — not part of this request</span>
+            </div>
+            <div class="flow" id="flow">
+              <div class="flow-track" aria-hidden="true">
+                <div class="seg s1"></div><div class="seg s2"></div><div class="seg s3"></div>
+                <span class="seg-label" style="left:16.6%">HTTP · local</span>
+                <span class="seg-label secure" style="left:50%">mutual TLS · signed</span>
+                <span class="seg-label" style="left:83.3%">HTTP · local</span>
+                <div class="packet" id="packet"></div>
+              </div>
+              <div class="flow-node is consumer" data-node="0">
+                <div class="node-box"><i data-icon="car"></i></div>
+                <div class="node-title">DNTT system</div>
+                <div class="node-sub">this page</div>
+              </div>
+              <div class="flow-node ss" data-node="1">
+                <div class="node-box"><i data-icon="shield"></i></div>
+                <div class="node-title">ss-mtc</div>
+                <div class="node-sub">Security Server · MTC</div>
+              </div>
+              <div class="flow-node ss" data-node="2">
+                <div class="node-box"><i data-icon="shield"></i></div>
+                <div class="node-title">ss-moj</div>
+                <div class="node-sub">Security Server · MOJ</div>
+              </div>
+              <div class="flow-node is provider" data-node="3">
+                <div class="node-box"><i data-icon="database"></i></div>
+                <div class="node-title">DNRN register</div>
+                <div class="node-sub">identity cards</div>
+              </div>
+            </div>
+            <div class="zone-labels" aria-hidden="true">
+              <span>MTC network</span><span class="xroad">X-Road · trusted exchange</span><span>MOJ network</span>
+            </div>
+            <div class="step-caption" id="step-caption" aria-live="polite">Press <strong>Validate card</strong> to send a request.</div>
+          </div>
+          <div class="result" id="result" role="status"></div>
+        </div>
+
+        <details class="messages" id="messages">
+          <summary><i data-icon="list"></i> Messages step by step <span class="sum-desc">the exact request and response captured at each hop</span> <i data-icon="chevron" class="chev"></i></summary>
+          <div class="demo-body">
+            <ol class="timeline" id="timeline" aria-label="Message steps"></ol>
+            <div class="detail" id="detail" aria-live="polite">
+              <div class="detail-empty">
+                <i data-icon="activity"></i>
+                <div><strong>No exchange yet.</strong><br>Press <em>Validate card</em>, then click any step to see its message.</div>
+              </div>
+            </div>
+          </div>
+          <div class="table-card header-ref">
+            <table>
+              <thead><tr><th>X-Road REST header</th><th>Set by</th><th>Meaning</th><th>Example</th></tr></thead>
+              <tbody>
+                <tr><td><code>X-Road-Client</code></td><td>Client information system</td><td>Who is asking: the consumer subsystem</td><td><code>TEST/GOV/4321/DNTT</code></td></tr>
+                <tr><td>URL path <code>/r1/…</code></td><td>Client information system</td><td>Protocol version and the service called</td><td><code>/r1/TEST/GOV/1234/DNRN/IdentityCard/…</code></td></tr>
+                <tr><td><code>X-Road-Id</code></td><td>Consumer Security Server</td><td>Unique ID of this exchange, the same in both logs</td><td><code>TEST-8f2c…</code></td></tr>
+                <tr><td><code>X-Road-Service</code></td><td>Security Server</td><td>The service that answered</td><td><code>TEST/GOV/1234/DNRN/IdentityCard</code></td></tr>
+                <tr><td><code>X-Road-Request-Hash</code></td><td>Provider Security Server</td><td>Hash of the signed request, binding response to request</td><td><code>X3Lk…==</code></td></tr>
+                <tr><td><code>X-Road-UserId</code> (optional)</td><td>Client information system</td><td>The official who made the query, for auditing</td><td><code>dntt-officer-01</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+
+        <details class="messages logs" id="logs">
+          <summary><i data-icon="filecheck"></i> Server logs <span class="sum-desc">what each server recorded about this exchange</span> <i data-icon="chevron" class="chev"></i></summary>
+          <div class="logs-body">
+            <div class="logs-grid" id="logs-grid">
+              <p class="logs-empty">Run a validation to see what each server recorded.</p>
+            </div>
+            <p class="logs-note">The Security Server records are read through X-Road itself, with the <code>getSecurityServerOperationalData</code> metaservice, so DNTT sees only exchanges it took part in. Each Security Server also keeps the complete signed messages in its message log, timestamped by the TSA, as legal proof.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ===================== How it works ===================== -->
+    <section data-view="how" hidden>
+      <div class="section-head compact">
+        <div>
+          <span class="eyebrow">How X-Road works</span>
+          <h2>What protects every exchange</h2>
+          <p class="section-lead">Information systems never talk to each other directly: each organization connects through its own Security Server, under rules published by the Central Server.</p>
+        </div>
+      </div>
+      <div class="grid pillars">
+        <div class="card pillar">
+          <div class="p-icon"><i data-icon="usercheck"></i></div>
+          <div><h3>Identified members</h3>
+          <p>Every organization and system has a unique ID, e.g. <code>TEST:GOV:1234:DNRN</code>.</p></div>
+        </div>
+        <div class="card pillar">
+          <div class="p-icon"><i data-icon="globe"></i></div>
+          <div><h3>Global configuration</h3>
+          <p>The Central Server publishes a signed list of members, servers and trusted CAs.</p></div>
+        </div>
+        <div class="card pillar">
+          <div class="p-icon"><i data-icon="lock"></i></div>
+          <div><h3>Mutual TLS</h3>
+          <p>Security Servers authenticate each other with certificates and encrypt all traffic.</p></div>
+        </div>
+        <div class="card pillar">
+          <div class="p-icon"><i data-icon="key"></i></div>
+          <div><h3>Digital signatures</h3>
+          <p>Every request and response is signed; certificate status is checked with OCSP.</p></div>
+        </div>
+        <div class="card pillar">
+          <div class="p-icon"><i data-icon="shield"></i></div>
+          <div><h3>Access rights</h3>
+          <p>DNRN grants <code>IdentityCard</code> to DNTT only; ss-moj refuses anyone else.</p></div>
+        </div>
+        <div class="card pillar">
+          <div class="p-icon"><i data-icon="clock"></i></div>
+          <div><h3>Message log and timestamps</h3>
+          <p>Both sides keep the signed, timestamped messages as legal proof.</p></div>
+        </div>
+      </div>
+
+      <div class="card lifecycle-card">
+        <ol class="lifecycle">
+          <li><div class="lc-num">01 · REQUEST</div><h4>Client sends a REST call</h4><p>DNTT calls ss-mtc with the service ID in the URL and its ID in <code>X-Road-Client</code>.</p></li>
+          <li><div class="lc-num">02 · SIGN</div><h4>Consumer server signs</h4><p>ss-mtc finds ss-moj in the global configuration, signs and logs.</p></li>
+          <li><div class="lc-num">03 · TRANSPORT</div><h4>Server to server</h4><p>Mutually authenticated, encrypted TLS connection.</p></li>
+          <li><div class="lc-num">04 · VERIFY</div><h4>Provider server verifies</h4><p>ss-moj checks signature and access right, then calls DNRN.</p></li>
+          <li><div class="lc-num">05 · RESPOND</div><h4>Signed response returns</h4><p>Signed by MOJ, verified by MTC, logged on both sides.</p></li>
+        </ol>
+      </div>
+
+
+      <!-- ===== For developers (generated by scratchpad/i18n/api.py) ===== -->
+      <div class="api-dev" id="api-dev">
+        <div class="section-head compact">
+          <div>
+            <span class="eyebrow">For developers</span>
+            <h2>Building and consuming services on X-Road</h2>
+            <p class="section-lead">X-Road needs no special SDK: any framework that serves or sends HTTP works, such as Laravel, Django or .NET. Your system talks only to its own Security Server; X-Road does everything in between.</p>
+          </div>
+        </div>
+
+        <div class="xd-strip" aria-label="How the data moves">
+          <div class="xd-card"><span class="xd-tag you">you build</span>
+            <h4>Consumer system</h4>
+            <p>One HTTP call to your own Security Server, with your X-Road ID in the header.</p></div>
+          <div class="xd-arrow" aria-hidden="true">→</div>
+          <div class="xd-card xd-mid"><span class="xd-tag">X-Road does it</span>
+            <h4>Security Server ⇄ Security Server</h4>
+            <p>Finds the provider, signs, encrypts, checks access rights, logs and timestamps. No code.</p></div>
+          <div class="xd-arrow" aria-hidden="true">→</div>
+          <div class="xd-card"><span class="xd-tag you">you build</span>
+            <h4>Provider system</h4>
+            <p>A normal API that trusts the X-Road headers its Security Server adds.</p></div>
+        </div>
+
+        <div class="api-controls">
+          <div class="seg" role="group" aria-label="Role"><button type="button" data-set="role:provider" aria-pressed="false">I provide data · build an API</button><button type="button" data-set="role:consumer" aria-pressed="false">I consume data · call an API</button></div>
+          <div class="seg" role="group" aria-label="Protocol"><button type="button" data-set="proto:rest" aria-pressed="false">REST · OpenAPI 3</button><button type="button" data-set="proto:soap" aria-pressed="false">SOAP · WSDL</button></div>
+          <div class="seg" role="group" aria-label="Examples"><button type="button" data-set="fw:http" aria-pressed="false">HTTP on the wire</button><button type="button" data-set="fw:laravel" aria-pressed="false">Laravel</button><button type="button" data-set="fw:django" aria-pressed="false">Django</button><button type="button" data-set="fw:dotnet" aria-pressed="false">.NET Core</button></div>
+        </div>
+
+        <div class="api-panel" data-api-panel="provider-rest" hidden>
+          <div class="card card-pad api-steps">
+            <h3>Provide a REST service</h3>
+            <ol class="api-list">
+              <li>Build a normal REST API in your framework, on your internal network. Only your Security Server should be able to reach it (firewall).</li>
+              <li>Use JSON in UTF-8, ISO 8601 dates (<code>2030-06-30</code>), clear resource paths and the version in the path (<code>/v1/</code>).</li>
+              <li>Describe it in an <strong>OpenAPI 3</strong> document. Consumers read it through X-Road with <code>getOpenAPI</code>.</li>
+              <li>Add no API keys, tokens or logins: the Security Server has already checked the signature and the access right. Read the caller from <code>X-Road-Client</code>.</li>
+              <li>Log <code>X-Road-Id</code> and <code>X-Road-UserId</code> with every request, so an audit can match your log with the Security Server logs.</li>
+              <li>Return only the data the consumer needs, with normal HTTP status codes and JSON errors.</li>
+              <li>Publish: your Security Server administrator adds the subsystem, adds the OpenAPI as a service with a service code (e.g. <code>IdentityCard</code>) and grants access to each consumer subsystem.</li>
+            </ol>
+          </div>
+          <div class="api-examples">
+            <div class="api-fw" data-fw="http">
+              <div class="api-ex"><div class="api-ex-label">Request your API receives from your Security Server</div><pre><code>GET /api/v1/identity-cards/1002345674/validity HTTP/1.1
+Host: dnrn:8080
+Accept: application/json
+X-Road-Client: TEST/GOV/4321/DNTT
+X-Road-UserId: dntt-officer-01
+X-Road-Id: TEST-96b0f3b9-7218-4a42-a779-96520ac8ca43
+X-Road-Request-Id: a84af5be-8d3d-491f-9ff0-46d30d674e6a</code></pre></div>
+              <div class="api-ex"><div class="api-ex-label">Answer your API returns: plain JSON, the Security Server adds the X-Road headers</div><pre><code>HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+
+{
+  "cardNumber": "1002345674",
+  "documentType": "BILHETE_DE_IDENTIDADE",
+  "valid": true,
+  "status": "VALID",
+  "statusDescription": "The identity card is valid.",
+  "expiryDate": "2030-06-30",
+  "issuer": "DNRN - Direcção Nacional dos Registos e Notariado",
+  "checkedAt": "2026-12-03T15:47:15Z",
+  "transactionId": "DNRN-2EB91F9F37BC"
+}</code></pre></div>
+              <div class="api-ex"><div class="api-ex-label">OpenAPI 3 description (excerpt of the DNRN contract)</div><pre><code>openapi: 3.0.3
+info:
+  title: DNRN Identity Card Validation
+  version: "1.0"
+servers:
+  - url: http://dnrn:8080/api
+paths:
+  /v1/identity-cards/{cardNumber}/validity:
+    get:
+      operationId: getIdentityCardValidity
+      parameters:
+        - name: cardNumber
+          in: path
+          required: true
+          schema: { type: string, example: "1002345674" }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ValidationResult" }
+components:
+  schemas:
+    ValidationResult:
+      type: object
+      required: [cardNumber, valid, status, checkedAt]
+      properties:
+        valid: { type: boolean }
+        status: { type: string, enum: [VALID, EXPIRED, CANCELLED, NOT_FOUND, INVALID_NUMBER] }
+        expiryDate: { type: string, format: date, nullable: true }</code></pre></div>
+            </div>
+            <div class="api-fw" data-fw="laravel" hidden>
+              <div class="api-ex"><div class="api-ex-label" data-i18n-skip>Laravel · routes/api.php</div><pre><code>use App\Models\IdentityCard;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\{Log, Route};
+
+// GET /api/v1/identity-cards/{number}/validity
+// No Sanctum/Passport here: only the Security Server can reach this API (firewall),
+// and it has already checked the signature and the access right.
+Route::get('/v1/identity-cards/{number}/validity', function (Request $request, string $number) {
+    Log::info('identity card check', [                    // for the audit trail
+        'number'  =&gt; $number,
+        'client'  =&gt; $request-&gt;header('X-Road-Client'),   // TEST/GOV/4321/DNTT
+        'xroadId' =&gt; $request-&gt;header('X-Road-Id'),       // same ID as in both Security Server logs
+        'userId'  =&gt; $request-&gt;header('X-Road-UserId'),   // official who asked (optional)
+    ]);
+
+    $card = IdentityCard::firstWhere('number', $number);
+
+    return response()-&gt;json([                            // only what the consumer needs
+        'cardNumber' =&gt; $number,
+        'valid'      =&gt; $card?-&gt;isValid() ?? false,
+        'status'     =&gt; $card?-&gt;status ?? 'NOT_FOUND',
+        'expiryDate' =&gt; $card?-&gt;expiry_date?-&gt;toDateString(),   // ISO 8601: 2030-06-30
+    ]);
+});
+
+// OpenAPI 3 for the Security Server: generate it with Scribe or l5-swagger.</code></pre></div>
+            </div>
+            <div class="api-fw" data-fw="django" hidden>
+              <div class="api-ex"><div class="api-ex-label" data-i18n-skip>Django · urls.py + views.py</div><pre><code># urls.py
+path("api/v1/identity-cards/&lt;str:number&gt;/validity", views.card_validity),
+
+# views.py
+import logging
+from django.http import JsonResponse
+from django.views.decorators.http import require_GET
+from .models import IdentityCard
+
+log = logging.getLogger(__name__)
+
+# No token/session auth here: only the Security Server can reach this API (firewall),
+# and it has already checked the signature and the access right.
+@require_GET
+def card_validity(request, number):
+    log.info("identity card check %s client=%s xroad_id=%s user=%s", number,
+             request.headers.get("X-Road-Client"),   # TEST/GOV/4321/DNTT
+             request.headers.get("X-Road-Id"),       # same ID as in both Security Server logs
+             request.headers.get("X-Road-UserId"))   # official who asked (optional)
+
+    card = IdentityCard.objects.filter(number=number).first()
+    return JsonResponse({                            # only what the consumer needs
+        "cardNumber": number,
+        "valid": bool(card and card.is_valid()),
+        "status": card.status if card else "NOT_FOUND",
+        "expiryDate": card.expiry_date.isoformat() if card else None,   # 2030-06-30
+    })
+
+# OpenAPI 3 for the Security Server: Django REST framework + drf-spectacular.</code></pre></div>
+            </div>
+            <div class="api-fw" data-fw="dotnet" hidden>
+              <div class="api-ex"><div class="api-ex-label" data-i18n-skip>.NET Core · Program.cs (minimal API)</div><pre><code>var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddOpenApi();                 // OpenAPI 3 document for the Security Server (.NET 9)
+builder.Services.AddDbContext&lt;CardDb&gt;();
+var app = builder.Build();
+app.MapOpenApi();                              // served at /openapi/v1.json
+
+// No [Authorize] here: only the Security Server can reach this API (firewall),
+// and it has already checked the signature and the access right.
+app.MapGet("/api/v1/identity-cards/{number}/validity",
+    async (string number, HttpRequest req, CardDb db, ILogger&lt;Program&gt; log) =&gt;
+{
+    log.LogInformation("Card check {Number} client={Client} xroadId={XRoadId} user={User}",
+        number,
+        req.Headers["X-Road-Client"].ToString(),   // TEST/GOV/4321/DNTT
+        req.Headers["X-Road-Id"].ToString(),       // same ID as in both Security Server logs
+        req.Headers["X-Road-UserId"].ToString());  // official who asked (optional)
+
+    var card = await db.Cards.FindAsync(number);
+    return Results.Ok(new                          // only what the consumer needs
+    {
+        cardNumber = number,
+        valid      = card?.IsValid ?? false,
+        status     = card?.Status ?? "NOT_FOUND",
+        expiryDate = card?.ExpiryDate.ToString("yyyy-MM-dd"),   // ISO 8601
+    });
+});
+
+app.Run();</code></pre></div>
+            </div>
+          </div>
+        </div>
+        <div class="api-panel" data-api-panel="consumer-rest" hidden>
+          <div class="card card-pad api-steps">
+            <h3>Consume a REST service</h3>
+            <ol class="api-list">
+              <li>Have your system registered as a subsystem on your organization's Security Server, e.g. <code>TEST:GOV:4321:DNTT</code>.</li>
+              <li>Ask the provider to grant your subsystem access to the service; they set it on their Security Server.</li>
+              <li>Find what you may call: <code>allowedMethods</code> lists the services and endpoints; <code>getOpenAPI?serviceCode=…</code> returns the contract, to generate a client.</li>
+              <li>Call <strong>your own</strong> Security Server: <code>/r1/</code> + service ID + the path from the OpenAPI, with the <code>X-Road-Client</code> header and, for the audit, <code>X-Road-UserId</code>.</li>
+              <li>Keep the Security Server address and your client ID in configuration (<code>.env</code>, <code>settings.py</code>, <code>appsettings.json</code>). No certificates or provider addresses in your code.</li>
+              <li>Store the <code>X-Road-Id</code> of the answer with your record, and handle errors: an HTTP error from the service, or <code>X-Road-Error</code> from X-Road.</li>
+            </ol>
+          </div>
+          <div class="api-examples">
+            <div class="api-fw" data-fw="http">
+              <div class="api-ex"><div class="api-ex-label">1 · Find the services you may call</div><pre><code>GET /r1/TEST/GOV/1234/DNRN/allowedMethods HTTP/1.1
+Host: ss-mtc:8080
+X-Road-Client: TEST/GOV/4321/DNTT
+Accept: application/json
+
+{"service": [{"xroad_instance": "TEST", "member_class": "GOV", "member_code": "1234",
+  "subsystem_code": "DNRN", "service_code": "IdentityCard", "service_type": "OPENAPI",
+  "endpoint_list": [{"method": "GET", "path": "/v1/identity-cards/*/validity"}]}]}
+
+GET /r1/TEST/GOV/1234/DNRN/getOpenAPI?serviceCode=IdentityCard   → the OpenAPI contract</code></pre></div>
+              <div class="api-ex"><div class="api-ex-label">2 · Call the service through your own Security Server</div><pre><code>GET /r1/TEST/GOV/1234/DNRN/IdentityCard/v1/identity-cards/1002345674/validity HTTP/1.1
+Host: ss-mtc:8080
+X-Road-Client: TEST/GOV/4321/DNTT
+X-Road-UserId: dntt-officer-01
+Accept: application/json
+
+      /r1 / instance / class / member / subsystem / service code / path from the OpenAPI</code></pre></div>
+              <div class="api-ex"><div class="api-ex-label">3 · Answer</div><pre><code>HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+X-Road-Id: TEST-21058aa5-cd7a-465a-924e-9e4d2d715707
+X-Road-Client: TEST/GOV/4321/DNTT
+X-Road-Service: TEST/GOV/1234/DNRN/IdentityCard
+X-Road-Request-Hash: Nn8bmZx1RqmV6Ddankkt5NpDinu78hQgj2V6ISICUqZY5…
+
+{
+  "cardNumber": "1002345674",
+  "documentType": "BILHETE_DE_IDENTIDADE",
+  "valid": true,
+  "status": "VALID",
+  "statusDescription": "The identity card is valid.",
+  "expiryDate": "2030-06-30",
+  "issuer": "DNRN - Direcção Nacional dos Registos e Notariado",
+  "checkedAt": "2026-12-03T15:47:15Z",
+  "transactionId": "DNRN-2EB91F9F37BC"
+}</code></pre></div>
+              <div class="api-ex"><div class="api-ex-label">Error raised by X-Road (unknown service)</div><pre><code>HTTP/1.1 500 Server Error
+Content-Type: application/json
+X-Road-Error: server.serverproxy.unknown_service
+
+{"type": "server.serverproxy.unknown_service",
+ "message": "Unknown service: SERVICE:TEST/GOV/1234/DNRN/PersonRegistry",
+ "detail": "104b4389-096d-4398-962f-f735cda438f7"}</code></pre></div>
+            </div>
+            <div class="api-fw" data-fw="laravel" hidden>
+              <div class="api-ex"><div class="api-ex-label" data-i18n-skip>Laravel · Http client</div><pre><code>// .env
+//   XROAD_SS_URL=http://ss-mtc:8080          your OWN Security Server
+//   XROAD_CLIENT=TEST/GOV/4321/DNTT          your subsystem
+// config/services.php
+//   'xroad' =&gt; ['url' =&gt; env('XROAD_SS_URL'), 'client' =&gt; env('XROAD_CLIENT')],
+
+use Illuminate\Support\Facades\Http;
+
+$service  = 'TEST/GOV/1234/DNRN/IdentityCard';
+$response = Http::baseUrl(config('services.xroad.url'))
+    -&gt;withHeaders([
+        'X-Road-Client' =&gt; config('services.xroad.client'),
+        'X-Road-UserId' =&gt; auth()-&gt;user()-&gt;username,         // official who asks
+    ])
+    -&gt;acceptJson()
+    -&gt;timeout(30)
+    -&gt;get("/r1/{$service}/v1/identity-cards/{$number}/validity");
+
+if ($response-&gt;header('X-Road-Error')) {                    // refused by X-Road itself
+    throw new RuntimeException($response-&gt;json('message'));
+}
+$xroadId = $response-&gt;header('X-Road-Id');                  // store it with your record
+$result  = $response-&gt;throw()-&gt;json();                      // ['valid' =&gt; true, 'status' =&gt; 'VALID', …]</code></pre></div>
+            </div>
+            <div class="api-fw" data-fw="django" hidden>
+              <div class="api-ex"><div class="api-ex-label" data-i18n-skip>Django · requests</div><pre><code># settings.py
+XROAD_SS_URL = "http://ss-mtc:8080"          # your OWN Security Server
+XROAD_CLIENT = "TEST/GOV/4321/DNTT"          # your subsystem
+
+# services/dnrn.py
+import requests
+from django.conf import settings
+
+SERVICE = "TEST/GOV/1234/DNRN/IdentityCard"
+
+def check_identity_card(number, officer):
+    r = requests.get(
+        f"{settings.XROAD_SS_URL}/r1/{SERVICE}/v1/identity-cards/{number}/validity",
+        headers={
+            "X-Road-Client": settings.XROAD_CLIENT,
+            "X-Road-UserId": officer.username,       # official who asks
+            "Accept": "application/json",
+        },
+        timeout=30,
+    )
+    if "X-Road-Error" in r.headers:                  # refused by X-Road itself
+        raise RuntimeError(r.json()["message"])
+    r.raise_for_status()
+    return r.json(), r.headers["X-Road-Id"]          # keep X-Road-Id with your record</code></pre></div>
+            </div>
+            <div class="api-fw" data-fw="dotnet" hidden>
+              <div class="api-ex"><div class="api-ex-label" data-i18n-skip>.NET Core · typed HttpClient</div><pre><code>// appsettings.json: "XRoad": { "SecurityServer": "http://ss-mtc:8080", "Client": "TEST/GOV/4321/DNTT" }
+builder.Services.AddHttpClient&lt;DnrnClient&gt;(c =&gt;
+{
+    c.BaseAddress = new Uri(builder.Configuration["XRoad:SecurityServer"]!);   // your OWN Security Server
+    c.DefaultRequestHeaders.Add("X-Road-Client", builder.Configuration["XRoad:Client"]);
+    c.Timeout = TimeSpan.FromSeconds(30);
+});
+
+public record CardValidity(string CardNumber, bool Valid, string Status, DateOnly? ExpiryDate);
+
+public class DnrnClient(HttpClient http)
+{
+    const string Service = "TEST/GOV/1234/DNRN/IdentityCard";
+
+    public async Task&lt;(CardValidity Result, string? XRoadId)&gt; CheckAsync(string number, string officer)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Get,
+            $"/r1/{Service}/v1/identity-cards/{number}/validity");
+        req.Headers.Add("X-Road-UserId", officer);                    // official who asks
+        req.Headers.Accept.ParseAdd("application/json");
+
+        using var res = await http.SendAsync(req);
+        if (res.Headers.TryGetValues("X-Road-Error", out var error))  // refused by X-Road itself
+            throw new InvalidOperationException(error.First());
+        res.EnsureSuccessStatusCode();
+
+        var xroadId = res.Headers.TryGetValues("X-Road-Id", out var ids) ? ids.First() : null;
+        return ((await res.Content.ReadFromJsonAsync&lt;CardValidity&gt;())!, xroadId);   // keep X-Road-Id
+    }
+}</code></pre></div>
+            </div>
+          </div>
+        </div>
+        <div class="api-panel" data-api-panel="provider-soap" hidden>
+          <div class="card card-pad api-steps">
+            <h3>Provide a SOAP service</h3>
+            <ol class="api-list">
+              <li>Build a SOAP 1.1 service, document/literal wrapped: one element in the body, and the answer named <code>operationResponse</code>.</li>
+              <li>Describe it in WSDL 1.1: import the X-Road schema, declare the header parts (<code>client</code>, <code>service</code>, <code>userId</code>, <code>id</code>, <code>issue</code>, <code>protocolVersion</code>) and set <code>xrd:version</code> in the binding.</li>
+              <li>Copy the X-Road header of the request unchanged into the response: the Security Server checks it.</li>
+              <li>Read the caller from <code>xrd:client</code>; log <code>xrd:id</code> and <code>xrd:userId</code>. No passwords or API keys.</li>
+              <li>Report errors as SOAP Faults with clear fault codes.</li>
+              <li>Publish: your Security Server administrator adds the WSDL, sets the service address and grants access rights.</li>
+              <li>For a new service prefer REST: it is simpler in Laravel, Django and .NET. X-Road supports both.</li>
+            </ol>
+          </div>
+          <div class="api-examples">
+            <div class="api-fw" data-fw="http">
+              <div class="api-ex"><div class="api-ex-label">Request the service receives (POST, text/xml)</div><pre><code>&lt;SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/"
+    xmlns:xrd="http://x-road.eu/xsd/xroad.xsd" xmlns:id="http://x-road.eu/xsd/identifiers"&gt;
+  &lt;SOAP-ENV:Header&gt;
+    &lt;xrd:client id:objectType="SUBSYSTEM"&gt;
+      &lt;id:xRoadInstance&gt;TEST&lt;/id:xRoadInstance&gt;
+      &lt;id:memberClass&gt;GOV&lt;/id:memberClass&gt;
+      &lt;id:memberCode&gt;4321&lt;/id:memberCode&gt;
+      &lt;id:subsystemCode&gt;TestClient&lt;/id:subsystemCode&gt;
+    &lt;/xrd:client&gt;
+    &lt;xrd:service id:objectType="SERVICE"&gt;
+      &lt;id:xRoadInstance&gt;TEST&lt;/id:xRoadInstance&gt;
+      &lt;id:memberClass&gt;GOV&lt;/id:memberClass&gt;
+      &lt;id:memberCode&gt;1234&lt;/id:memberCode&gt;
+      &lt;id:subsystemCode&gt;TestService&lt;/id:subsystemCode&gt;
+      &lt;id:serviceCode&gt;getRandom&lt;/id:serviceCode&gt;
+      &lt;id:serviceVersion&gt;v1&lt;/id:serviceVersion&gt;
+    &lt;/xrd:service&gt;
+    &lt;xrd:id&gt;ID11234&lt;/xrd:id&gt;
+    &lt;xrd:userId&gt;EE1234567890&lt;/xrd:userId&gt;
+    &lt;xrd:protocolVersion&gt;4.0&lt;/xrd:protocolVersion&gt;
+  &lt;/SOAP-ENV:Header&gt;
+  &lt;SOAP-ENV:Body&gt;
+    &lt;prod:getRandom xmlns:prod="http://test.x-road.global/producer"&gt;
+      &lt;prod:request/&gt;
+    &lt;/prod:getRandom&gt;
+  &lt;/SOAP-ENV:Body&gt;
+&lt;/SOAP-ENV:Envelope&gt;</code></pre></div>
+              <div class="api-ex"><div class="api-ex-label">Answer: the same X-Road header, then operationResponse</div><pre><code>&lt;SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/"
+    xmlns:xrd="http://x-road.eu/xsd/xroad.xsd" xmlns:id="http://x-road.eu/xsd/identifiers"&gt;
+  &lt;SOAP-ENV:Header&gt;
+    &lt;xrd:client id:objectType="SUBSYSTEM"&gt;
+      &lt;id:xRoadInstance&gt;TEST&lt;/id:xRoadInstance&gt;
+      &lt;id:memberClass&gt;GOV&lt;/id:memberClass&gt;
+      &lt;id:memberCode&gt;4321&lt;/id:memberCode&gt;
+      &lt;id:subsystemCode&gt;TestClient&lt;/id:subsystemCode&gt;
+    &lt;/xrd:client&gt;
+    &lt;xrd:service id:objectType="SERVICE"&gt;
+      &lt;id:xRoadInstance&gt;TEST&lt;/id:xRoadInstance&gt;
+      &lt;id:memberClass&gt;GOV&lt;/id:memberClass&gt;
+      &lt;id:memberCode&gt;1234&lt;/id:memberCode&gt;
+      &lt;id:subsystemCode&gt;TestService&lt;/id:subsystemCode&gt;
+      &lt;id:serviceCode&gt;getRandom&lt;/id:serviceCode&gt;
+      &lt;id:serviceVersion&gt;v1&lt;/id:serviceVersion&gt;
+    &lt;/xrd:service&gt;
+    &lt;xrd:id&gt;ID11234&lt;/xrd:id&gt;
+    &lt;xrd:userId&gt;EE1234567890&lt;/xrd:userId&gt;
+    &lt;xrd:protocolVersion&gt;4.0&lt;/xrd:protocolVersion&gt;
+  &lt;/SOAP-ENV:Header&gt;
+  &lt;SOAP-ENV:Body&gt;
+    &lt;prod:getRandomResponse xmlns:prod="http://test.x-road.global/producer"&gt;
+      &lt;prod:data&gt;37&lt;/prod:data&gt;
+    &lt;/prod:getRandomResponse&gt;
+  &lt;/SOAP-ENV:Body&gt;
+&lt;/SOAP-ENV:Envelope&gt;</code></pre></div>
+              <div class="api-ex"><div class="api-ex-label">WSDL 1.1: X-Road header parts and service version (excerpt)</div><pre><code>&lt;xsd:import namespace="http://x-road.eu/xsd/xroad.xsd"
+            schemaLocation="http://x-road.eu/xsd/xroad.xsd"/&gt;
+
+&lt;wsdl:message name="requestheader"&gt;
+  &lt;wsdl:part name="client"          element="xrd:client"/&gt;
+  &lt;wsdl:part name="service"         element="xrd:service"/&gt;
+  &lt;wsdl:part name="userId"          element="xrd:userId"/&gt;
+  &lt;wsdl:part name="id"              element="xrd:id"/&gt;
+  &lt;wsdl:part name="issue"           element="xrd:issue"/&gt;
+  &lt;wsdl:part name="protocolVersion" element="xrd:protocolVersion"/&gt;
+&lt;/wsdl:message&gt;
+
+&lt;wsdl:binding name="testServiceBinding" type="tns:testServicePortType"&gt;
+  &lt;soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/&gt;
+  &lt;wsdl:operation name="getRandom"&gt;
+    &lt;soap:operation soapAction="" style="document"/&gt;
+    &lt;xrd:version&gt;v1&lt;/xrd:version&gt;
+    &lt;wsdl:input&gt;
+      &lt;soap:body parts="body" use="literal"/&gt;
+      &lt;soap:header message="tns:requestheader" part="client" use="literal"/&gt;
+      &lt;soap:header message="tns:requestheader" part="service" use="literal"/&gt;
+      &lt;!-- … userId, id, issue, protocolVersion; the same in wsdl:output --&gt;
+    &lt;/wsdl:input&gt;
+  &lt;/wsdl:operation&gt;
+&lt;/wsdl:binding&gt;</code></pre></div>
+            </div>
+            <div class="api-fw" data-fw="laravel" hidden>
+              <div class="api-ex"><div class="api-ex-label" data-i18n-skip>Laravel · routes/api.php (PHP DOM)</div><pre><code>use Illuminate\Http\Request;
+use Illuminate\Support\Facades\{Log, Route};
+
+// POST /api/soap/test-service: the service address you give the Security Server
+Route::post('/soap/test-service', function (Request $request) {
+    $doc = new DOMDocument();
+    $doc-&gt;loadXML($request-&gt;getContent(), LIBXML_NONET);
+    $xp = new DOMXPath($doc);
+    $xp-&gt;registerNamespace('s', 'http://schemas.xmlsoap.org/soap/envelope/');
+    $xp-&gt;registerNamespace('xrd', 'http://x-road.eu/xsd/xroad.xsd');
+
+    Log::info('soap call', [                                     // for the audit trail
+        'xroadId' =&gt; $xp-&gt;evaluate('string(/s:Envelope/s:Header/xrd:id)'),
+        'userId'  =&gt; $xp-&gt;evaluate('string(/s:Envelope/s:Header/xrd:userId)'),
+    ]);
+
+    $body = $xp-&gt;query('/s:Envelope/s:Body')-&gt;item(0);
+    $op   = $body-&gt;firstElementChild;                             // &lt;getRandom&gt;: dispatch on localName
+    $ns   = $op-&gt;namespaceURI;
+
+    $answer = $doc-&gt;createElementNS($ns, 'p:' . $op-&gt;localName . 'Response');
+    $answer-&gt;appendChild($doc-&gt;createElementNS($ns, 'p:data', (string) random_int(1, 100)));
+    $body-&gt;replaceChild($answer, $op);     // same envelope, so the X-Road header goes back unchanged
+
+    return response($doc-&gt;saveXML(), 200, ['Content-Type' =&gt; 'text/xml; charset=UTF-8']);
+});</code></pre></div>
+            </div>
+            <div class="api-fw" data-fw="django" hidden>
+              <div class="api-ex"><div class="api-ex-label" data-i18n-skip>Django · views.py (ElementTree)</div><pre><code>import logging, random
+from xml.etree.ElementTree import SubElement, tostring
+from defusedxml.ElementTree import fromstring        # safe XML parsing
+from django.http import HttpResponse
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
+
+log = logging.getLogger(__name__)
+S = "{http://schemas.xmlsoap.org/soap/envelope/}"
+XRD = "{http://x-road.eu/xsd/xroad.xsd}"
+
+@csrf_exempt                                         # called by the Security Server, not a browser
+@require_POST
+def test_service(request):
+    env = fromstring(request.body)
+    header = env.find(S + "Header")
+    log.info("soap call xroad_id=%s user=%s",         # for the audit trail
+             header.findtext(XRD + "id"), header.findtext(XRD + "userId"))
+
+    body = env.find(S + "Body")
+    op = body[0]                                     # {…/producer}getRandom: dispatch on the tag
+    ns = op.tag.split("}")[0] + "}"
+    body.remove(op)
+    answer = SubElement(body, op.tag + "Response")
+    SubElement(answer, ns + "data").text = str(random.randint(1, 100))
+
+    # same envelope, so the X-Road header goes back unchanged
+    return HttpResponse(tostring(env, encoding="utf-8", xml_declaration=True),
+                        content_type="text/xml; charset=UTF-8")</code></pre></div>
+            </div>
+            <div class="api-fw" data-fw="dotnet" hidden>
+              <div class="api-ex"><div class="api-ex-label" data-i18n-skip>.NET Core · Program.cs (LINQ to XML)</div><pre><code>using System.Xml.Linq;
+
+// POST /soap/test-service: the service address you give the Security Server.
+// (CoreWCF or SoapCore also work, with a WSDL that declares the X-Road header parts.)
+app.MapPost("/soap/test-service", async (HttpRequest req, ILogger&lt;Program&gt; log) =&gt;
+{
+    XNamespace s = "http://schemas.xmlsoap.org/soap/envelope/";
+    XNamespace xrd = "http://x-road.eu/xsd/xroad.xsd";
+
+    var env = await XDocument.LoadAsync(req.Body, LoadOptions.None, default);
+    var header = env.Root!.Element(s + "Header")!;
+    log.LogInformation("SOAP call {XRoadId} user={User}",          // for the audit trail
+        (string?)header.Element(xrd + "id"), (string?)header.Element(xrd + "userId"));
+
+    var op = env.Root.Element(s + "Body")!.Elements().First();     // getRandom: dispatch on the name
+    var ns = op.Name.Namespace;
+    op.ReplaceWith(new XElement(ns + (op.Name.LocalName + "Response"),
+        new XElement(ns + "data", Random.Shared.Next(1, 101))));
+
+    // same envelope, so the X-Road header goes back unchanged
+    return Results.Text(env.ToString(SaveOptions.DisableFormatting), "text/xml; charset=utf-8");
+});</code></pre></div>
+            </div>
+          </div>
+        </div>
+        <div class="api-panel" data-api-panel="consumer-soap" hidden>
+          <div class="card card-pad api-steps">
+            <h3>Consume a SOAP service</h3>
+            <ol class="api-list">
+              <li>Have your system registered as a subsystem on your organization's Security Server, e.g. <code>TEST:GOV:4321:DNTT</code>.</li>
+              <li>Ask the provider to grant your subsystem access to the service; they set it on their Security Server.</li>
+              <li>Find what you may call with <code>listMethods</code> or <code>allowedMethods</code>; <code>getWsdl</code> returns a service's WSDL.</li>
+              <li>Build the envelope: <code>xrd:client</code> is you, <code>xrd:service</code> is the provider's service and version, a new unique <code>xrd:id</code> per request, <code>xrd:protocolVersion</code> 4.0 and, for the audit, <code>xrd:userId</code>.</li>
+              <li>POST it to <strong>your own</strong> Security Server with <code>Content-Type: text/xml; charset=UTF-8</code>.</li>
+              <li>Read the <code>operationResponse</code> in the body. A <code>SOAP-ENV:Fault</code> is an error, from the service or from X-Road (<code>server.clientproxy.*</code>, <code>server.serverproxy.*</code>).</li>
+            </ol>
+          </div>
+          <div class="api-examples">
+            <div class="api-fw" data-fw="http">
+              <div class="api-ex"><div class="api-ex-label">1 · Find the services you may call</div><pre><code>&lt;!-- POST to ss-mtc: the same header, serviceCode listMethods (or allowedMethods, getWsdl) --&gt;
+&lt;SOAP-ENV:Body&gt;
+  &lt;xrd:listMethods/&gt;
+&lt;/SOAP-ENV:Body&gt;</code></pre></div>
+              <div class="api-ex"><div class="api-ex-label">2 · Call the service through your own Security Server</div><pre><code>POST / HTTP/1.1
+Host: ss-mtc:8080
+Content-Type: text/xml; charset=UTF-8
+
+&lt;SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/"
+    xmlns:xrd="http://x-road.eu/xsd/xroad.xsd" xmlns:id="http://x-road.eu/xsd/identifiers"&gt;
+  &lt;SOAP-ENV:Header&gt;
+    &lt;xrd:client id:objectType="SUBSYSTEM"&gt;
+      &lt;id:xRoadInstance&gt;TEST&lt;/id:xRoadInstance&gt;
+      &lt;id:memberClass&gt;GOV&lt;/id:memberClass&gt;
+      &lt;id:memberCode&gt;4321&lt;/id:memberCode&gt;
+      &lt;id:subsystemCode&gt;TestClient&lt;/id:subsystemCode&gt;
+    &lt;/xrd:client&gt;
+    &lt;xrd:service id:objectType="SERVICE"&gt;
+      &lt;id:xRoadInstance&gt;TEST&lt;/id:xRoadInstance&gt;
+      &lt;id:memberClass&gt;GOV&lt;/id:memberClass&gt;
+      &lt;id:memberCode&gt;1234&lt;/id:memberCode&gt;
+      &lt;id:subsystemCode&gt;TestService&lt;/id:subsystemCode&gt;
+      &lt;id:serviceCode&gt;getRandom&lt;/id:serviceCode&gt;
+      &lt;id:serviceVersion&gt;v1&lt;/id:serviceVersion&gt;
+    &lt;/xrd:service&gt;
+    &lt;xrd:id&gt;ID11234&lt;/xrd:id&gt;
+    &lt;xrd:userId&gt;EE1234567890&lt;/xrd:userId&gt;
+    &lt;xrd:protocolVersion&gt;4.0&lt;/xrd:protocolVersion&gt;
+  &lt;/SOAP-ENV:Header&gt;
+  &lt;SOAP-ENV:Body&gt;
+    &lt;prod:getRandom xmlns:prod="http://test.x-road.global/producer"&gt;
+      &lt;prod:request/&gt;
+    &lt;/prod:getRandom&gt;
+  &lt;/SOAP-ENV:Body&gt;
+&lt;/SOAP-ENV:Envelope&gt;</code></pre></div>
+              <div class="api-ex"><div class="api-ex-label">3 · Answer</div><pre><code>&lt;SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/"
+    xmlns:xrd="http://x-road.eu/xsd/xroad.xsd" xmlns:id="http://x-road.eu/xsd/identifiers"&gt;
+  &lt;SOAP-ENV:Header&gt;
+    &lt;xrd:client id:objectType="SUBSYSTEM"&gt;
+      &lt;id:xRoadInstance&gt;TEST&lt;/id:xRoadInstance&gt;
+      &lt;id:memberClass&gt;GOV&lt;/id:memberClass&gt;
+      &lt;id:memberCode&gt;4321&lt;/id:memberCode&gt;
+      &lt;id:subsystemCode&gt;TestClient&lt;/id:subsystemCode&gt;
+    &lt;/xrd:client&gt;
+    &lt;xrd:service id:objectType="SERVICE"&gt;
+      &lt;id:xRoadInstance&gt;TEST&lt;/id:xRoadInstance&gt;
+      &lt;id:memberClass&gt;GOV&lt;/id:memberClass&gt;
+      &lt;id:memberCode&gt;1234&lt;/id:memberCode&gt;
+      &lt;id:subsystemCode&gt;TestService&lt;/id:subsystemCode&gt;
+      &lt;id:serviceCode&gt;getRandom&lt;/id:serviceCode&gt;
+      &lt;id:serviceVersion&gt;v1&lt;/id:serviceVersion&gt;
+    &lt;/xrd:service&gt;
+    &lt;xrd:id&gt;ID11234&lt;/xrd:id&gt;
+    &lt;xrd:userId&gt;EE1234567890&lt;/xrd:userId&gt;
+    &lt;xrd:protocolVersion&gt;4.0&lt;/xrd:protocolVersion&gt;
+  &lt;/SOAP-ENV:Header&gt;
+  &lt;SOAP-ENV:Body&gt;
+    &lt;prod:getRandomResponse xmlns:prod="http://test.x-road.global/producer"&gt;
+      &lt;prod:data&gt;37&lt;/prod:data&gt;
+    &lt;/prod:getRandomResponse&gt;
+  &lt;/SOAP-ENV:Body&gt;
+&lt;/SOAP-ENV:Envelope&gt;</code></pre></div>
+              <div class="api-ex"><div class="api-ex-label">Fault raised by X-Road (client not registered)</div><pre><code>&lt;SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/"&gt;
+  &lt;SOAP-ENV:Body&gt;
+    &lt;SOAP-ENV:Fault&gt;
+      &lt;faultcode&gt;server.clientproxy.unknown_member&lt;/faultcode&gt;
+      &lt;faultstring&gt;Client 'SUBSYSTEM:TEST/GOV/4321/TestClient' not found&lt;/faultstring&gt;
+      &lt;detail&gt;&lt;faultDetail&gt;c0e3ef75-c8d0-409e-a9b0-95c4794e79fd&lt;/faultDetail&gt;&lt;/detail&gt;
+    &lt;/SOAP-ENV:Fault&gt;
+  &lt;/SOAP-ENV:Body&gt;
+&lt;/SOAP-ENV:Envelope&gt;</code></pre></div>
+            </div>
+            <div class="api-fw" data-fw="laravel" hidden>
+              <div class="api-ex"><div class="api-ex-label" data-i18n-skip>Laravel · Http client + SimpleXML</div><pre><code>use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+
+// resources/views/xroad/getRandom.blade.php holds the envelope shown under "HTTP",
+// with {{ $id }} in &lt;xrd:id&gt; and {{ $userId }} in &lt;xrd:userId&gt; (Blade escapes them)
+$envelope = view('xroad.getRandom', [
+    'id'     =&gt; (string) Str::uuid(),                 // a new unique xrd:id for every request
+    'userId' =&gt; auth()-&gt;user()-&gt;username,             // official who asks
+])-&gt;render();
+
+$response = Http::withBody($envelope, 'text/xml; charset=UTF-8')
+    -&gt;timeout(30)
+    -&gt;post(config('services.xroad.url'));             // your OWN Security Server
+
+$xml = simplexml_load_string($response-&gt;body());
+$xml-&gt;registerXPathNamespace('s', 'http://schemas.xmlsoap.org/soap/envelope/');
+$xml-&gt;registerXPathNamespace('p', 'http://test.x-road.global/producer');
+
+if ($fault = $xml-&gt;xpath('//s:Fault')) {              // from the service or from X-Road
+    throw new RuntimeException((string) $fault[0]-&gt;faultstring);
+}
+$data = (string) $xml-&gt;xpath('//p:getRandomResponse/p:data')[0];</code></pre></div>
+            </div>
+            <div class="api-fw" data-fw="django" hidden>
+              <div class="api-ex"><div class="api-ex-label" data-i18n-skip>Django · requests + ElementTree</div><pre><code>import uuid, requests
+from xml.sax.saxutils import escape
+from defusedxml.ElementTree import fromstring
+from django.conf import settings
+
+NS = {"s": "http://schemas.xmlsoap.org/soap/envelope/",
+      "p": "http://test.x-road.global/producer"}
+# the envelope shown under "HTTP", with {id} in &lt;xrd:id&gt; and {user_id} in &lt;xrd:userId&gt;
+ENVELOPE = (settings.BASE_DIR / "xroad" / "getRandom.xml").read_text()
+
+def get_random(officer):
+    body = ENVELOPE.format(id=uuid.uuid4(),                 # a new unique xrd:id per request
+                           user_id=escape(officer.username))
+    r = requests.post(settings.XROAD_SS_URL,                 # your OWN Security Server
+                      data=body.encode("utf-8"),
+                      headers={"Content-Type": "text/xml; charset=UTF-8"}, timeout=30)
+
+    root = fromstring(r.content)
+    fault = root.find(".//s:Fault", NS)                      # from the service or from X-Road
+    if fault is not None:
+        raise RuntimeError(fault.findtext("faultstring"))
+    return root.findtext(".//p:getRandomResponse/p:data", namespaces=NS)</code></pre></div>
+            </div>
+            <div class="api-fw" data-fw="dotnet" hidden>
+              <div class="api-ex"><div class="api-ex-label" data-i18n-skip>.NET Core · HttpClient + LINQ to XML</div><pre><code>using System.Security;
+using System.Text;
+using System.Xml.Linq;
+
+XNamespace s = "http://schemas.xmlsoap.org/soap/envelope/";
+XNamespace p = "http://test.x-road.global/producer";
+
+// the envelope shown under "HTTP", with {id} in &lt;xrd:id&gt; and {userId} in &lt;xrd:userId&gt;
+var envelope = File.ReadAllText("xroad/getRandom.xml")
+    .Replace("{id}", Guid.NewGuid().ToString())               // a new unique xrd:id per request
+    .Replace("{userId}", SecurityElement.Escape(officer));
+
+using var content = new StringContent(envelope, Encoding.UTF8, "text/xml");
+using var res = await http.PostAsync("/", content);           // http.BaseAddress = your OWN Security Server
+
+var doc = XDocument.Parse(await res.Content.ReadAsStringAsync());
+if (doc.Descendants(s + "Fault").FirstOrDefault() is { } fault)   // from the service or from X-Road
+    throw new InvalidOperationException((string?)fault.Element("faultstring"));
+var data = (string?)doc.Descendants(p + "data").FirstOrDefault();
+
+// Or generate a client from the WSDL with dotnet-svcutil and add the X-Road header elements.</code></pre></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card card-pad api-check">
+          <h3>Checklist for every new API</h3>
+          <ul class="api-checklist"><li><i data-icon="check"></i><span>The system belongs to a registered member and subsystem, e.g. <code>TEST:GOV:1234:DNRN</code>.</span></li><li><i data-icon="check"></i><span>Only the organization's own Security Server can reach the API (internal network, firewall).</span></li><li><i data-icon="check"></i><span>Callers are authorized by their X-Road identity and the access rights on the Security Server, not by shared passwords.</span></li><li><i data-icon="check"></i><span>The service has a machine-readable description: OpenAPI 3 for REST, WSDL for SOAP.</span></li><li><i data-icon="check"></i><span>The service is versioned (<code>/v1/</code>, <code>serviceVersion</code>) and old versions stay until clients move.</span></li><li><i data-icon="check"></i><span>It returns only the data the client needs, as DNRN returns validity and expiry, not personal data.</span></li><li><i data-icon="check"></i><span>UTF-8 text, ISO 8601 dates and documented error codes (JSON or SOAP Fault).</span></li><li><i data-icon="check"></i><span>Both sides log <code>X-Road-Id</code> and <code>X-Road-UserId</code>, so audits can match the Security Server logs.</span></li></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== Environment ===================== -->
+    <section data-view="environment" hidden>
+      <div class="section-head compact">
+        <div>
+          <span class="eyebrow">Environment</span>
+          <h2>Components of the pilot environment</h2>
+          <p class="section-lead">Status is checked every 15 seconds. X-Road servers need 2–4 minutes after a restart before they respond.</p>
+        </div>
+      </div>
+      <div class="card table-card">
+        <table class="svc-table">
+          <thead><tr><th>Component</th><th>Status</th><th>Address</th><th>In network</th><th class="login-row">Login</th><th></th></tr></thead>
+          <tbody id="service-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===================== Materials ===================== -->
+    <section data-view="materials" hidden>
+      <div class="section-head compact">
+        <div>
+          <span class="eyebrow">Materials</span>
+          <h2>Documentation and setup</h2>
+        </div>
+      </div>
+      <div class="grid grid-2">
+        <div class="card">
+          <ul class="links">
+            <li><a href="docs.html?doc=guide">Configuration Guide</a><span class="desc">Step-by-step setup of this environment, including the DNTT → DNRN scenario.</span></li>
+            <li><a href="docs.html?doc=readme">Environment README</a><span class="desc">Containers, ports, configuration files, volumes and helper scripts.</span></li>
+            <li><a href="docs.html?doc=requests">Example requests</a><span class="desc">The SOAP request bodies used by the workshop tests.</span></li>
+            <li><a href="/repo/services/dnrn/openapi.yaml" target="_blank" rel="noopener">DNRN service description (OpenAPI 3) <i data-icon="external"></i></a><span class="desc">The contract of the <code>IdentityCard</code> service published on ss-moj.</span></li>
+          </ul>
+        </div>
+        <div class="card">
+          <ul class="links">
+            <li><a href="https://docs.x-road.global/" target="_blank" rel="noopener">X-Road technical documentation <i data-icon="external"></i></a><span class="desc">Official manuals: architecture, protocols and user guides.</span></li>
+            <li><a href="https://x-road.global/" target="_blank" rel="noopener">X-Road overview <i data-icon="external"></i></a><span class="desc">What X-Road is and where it is used.</span></li>
+            <li><a href="https://nordic-institute.atlassian.net/wiki/spaces/XRDKB" target="_blank" rel="noopener">NIIS X-Road Knowledge Base <i data-icon="external"></i></a><span class="desc">How-to articles and troubleshooting.</span></li>
+            <li><a href="https://github.com/nordic-institute/X-Road" target="_blank" rel="noopener">X-Road source code <i data-icon="external"></i></a><span class="desc">Source, release notes and the documentation folder.</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div id="workshop">
+        <h3 class="sub-head">For administrators</h3>
+
+        <details class="panel">
+          <summary><i data-icon="list"></i> Workshop progress <span class="sum-desc" id="progress-summary"></span> <i data-icon="chevron" class="chev"></i></summary>
+          <div class="panel-body flush">
+            <div class="steps-head">
+              <span class="muted" id="progress-label"></span>
+              <button class="btn sm" id="reset-progress" type="button">Reset</button>
+            </div>
+            <div class="progress"><span id="progress-bar"></span></div>
+            <ul class="steps" id="steps"></ul>
+          </div>
+        </details>
+
+        <details class="panel">
+          <summary><i data-icon="settings"></i> Quick reference <span class="sum-desc">settings, members and subsystems</span> <i data-icon="chevron" class="chev"></i></summary>
+          <div class="panel-body">
+            <div class="grid grid-2" style="align-items:start">
+              <div class="card table-card">
+                <table>
+                  <thead><tr><th>Setting</th><th>Value</th></tr></thead>
+                  <tbody id="settings-table"></tbody>
+                </table>
+              </div>
+              <div class="card table-card">
+                <table>
+                  <thead><tr><th>Member / subsystem</th><th>Role</th><th>Server</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>TEST:GOV:1234</code> Ministry of Justice</td><td>Security Server owner</td><td>ss-moj</td></tr>
+                    <tr><td><code>TEST:GOV:1234:MANAGEMENT</code></td><td>Management services</td><td>ss-moj</td></tr>
+                    <tr><td><code>TEST:GOV:1234:DNRN</code></td><td>Provider: identity card validation</td><td>ss-moj</td></tr>
+                    <tr><td><code>TEST:GOV:1234:TestService</code></td><td>Provider: workshop test services</td><td>ss-moj</td></tr>
+                    <tr><td><code>TEST:GOV:4321</code> Ministry of Transport and Communications</td><td>Security Server owner</td><td>ss-mtc</td></tr>
+                    <tr><td><code>TEST:GOV:4321:DNTT</code></td><td>Consumer (HTTP)</td><td>ss-mtc</td></tr>
+                    <tr><td><code>TEST:GOV:4321:TestClient</code></td><td>Consumer: workshop tests (HTTP)</td><td>ss-mtc</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="panel">
+          <summary><i data-icon="download"></i> CA certificates <span class="sum-desc">for guide steps 1.3 and 1.4</span> <i data-icon="chevron" class="chev"></i></summary>
+          <div class="panel-body flush table-card">
+            <table>
+              <thead><tr><th>File</th><th>Upload as</th><th>Guide step</th><th></th></tr></thead>
+              <tbody>
+                <tr><td><code>ca.pem</code></td><td>CA certificate (Trust Services → Certification Services)</td><td><a href="docs.html?doc=guide#13-add-the-certification-service">1.3</a></td><td><a class="btn sm" href="/repo/certs/ca.pem" download>Download</a></td></tr>
+                <tr><td><code>ocsp.pem</code></td><td>OCSP responder certificate, URL <code>http://ca:8888</code></td><td><a href="docs.html?doc=guide#13-add-the-certification-service">1.3</a></td><td><a class="btn sm" href="/repo/certs/ocsp.pem" download>Download</a></td></tr>
+                <tr><td><code>tsa.pem</code></td><td>Timestamping service, URL <code>http://ca:8899</code></td><td><a href="docs.html?doc=guide#14-add-the-timestamping-service">1.4</a></td><td><a class="btn sm" href="/repo/certs/tsa.pem" download>Download</a></td></tr>
+              </tbody>
+            </table>
+            <p class="muted" style="padding:12px 18px;margin:0;font-size:13px">The certificates change whenever the <code>ca-data</code> volume is recreated: run <code>scripts/export-ca-certs.sh</code> again and reload this page.</p>
+          </div>
+        </details>
+
+        <details class="panel">
+          <summary><i data-icon="terminal"></i> Test commands <span class="sum-desc">run from <code>~/labs/x-road-7-workshop</code> in Ubuntu</span> <i data-icon="chevron" class="chev"></i></summary>
+          <div class="panel-body" id="commands"></div>
+        </details>
+
+        <details class="panel">
+          <summary><i data-icon="network"></i> Environment diagram <i data-icon="chevron" class="chev"></i></summary>
+          <div class="panel-body diagram">
+            <img src="/repo/docs/workshop-environment.svg" alt="Workshop environment: Central Server, trust services, Security Servers ss-moj and ss-mtc, and the information systems" loading="lazy">
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <span>Government Data Exchange · X-Road interoperability pilot · test environment with fictional data, not for production use.</span>
+      <span>Built on <a href="https://x-road.global/" target="_blank" rel="noopener">X-Road</a> 7.8 · served by the <code>portal</code> container</span>
+    </div>
+  </footer>
+  <div class="toast" id="toast"></div>
+
+  <script src="assets/i18n-tet.js"></script>
+  <script src="assets/i18n.js"></script>
+  <script src="assets/common.js"></script>
+  <script src="assets/home.js"></script>
+  <script src="assets/demo.js"></script>
+</body>
+</html>

@@ -2,3 +2,13 @@
 .claude
 **/.DS_Store
 /certs/
+deploy/out/
+
+# Local only: portal login details shown on the Environment tab (see settings.example.json)
+portal/html/admin/settings.json
+# Local backups and the abandoned CapRover deployment
+compose.yaml.backup
+compose.yaml.pre-rename
+deploy/
+# Python bytecode
+__pycache__/
