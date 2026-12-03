@@ -7,20 +7,20 @@
 # The cached responses are moved to /tmp/ocsp-cache-<timestamp> inside the
 # container instead of being deleted.
 #
-# Usage: scripts/clear-ocsp-cache.sh <ss1|ss2>
+# Usage: scripts/clear-ocsp-cache.sh <ss-moj|ss-mtc>
 set -euo pipefail
 
 CACHE_DIR=/var/cache/xroad
 WAIT_SECONDS=120
 
 usage() {
-  echo "Usage: $0 <ss1|ss2>" >&2
+  echo "Usage: $0 <ss-moj|ss-mtc>" >&2
   exit 1
 }
 
 [ $# -eq 1 ] || usage
 case "$1" in
-  ss1 | ss2) CONTAINER="$1" ;;
+  ss-moj | ss-mtc) CONTAINER="$1" ;;
   *) usage ;;
 esac
 

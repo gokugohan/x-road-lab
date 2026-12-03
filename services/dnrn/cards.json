@@ -1,0 +1,10 @@
+{
+  "_comment": "Fictional test data for the X-Road workshop. Card numbers are 10 digits; the last digit is a Luhn check digit. No real persons or documents.",
+  "cards": [
+    { "cardNumber": "1002345674", "expiryDate": "2030-06-30" },
+    { "cardNumber": "1003456785", "expiryDate": "2028-11-15" },
+    { "cardNumber": "1004567895", "expiryDate": "2025-03-31" },
+    { "cardNumber": "1005678915", "expiryDate": "2029-01-20", "cancelled": true, "reason": "Reported lost" },
+    { "cardNumber": "1006789125", "expiryDate": "2027-08-09", "cancelled": true, "reason": "Replaced by a newer card" }
+  ]
+}

@@ -17,17 +17,19 @@ Running the workshop environment requires a computer that meets the following mi
 
 ## Overview
 
-The environment consists of the following containers, all attached to the bridge network `xroad-network`:
+The environment consists of the following containers, all attached to the bridge network `xroad-mtc-network`:
 
 1. `cs`: Central Server (`niis/xroad-central-server:noble-7.8.3`).
 2. `ca`: test CA with an OCSP responder, a TSA and an ACME server (`ghcr.io/nordic-institute/xrddev-testca:latest`).
-3. `ss1`: Security Server for the management services provider and the service provider (`niis/xroad-security-server-sidecar:7.8.3`).
-4. `ss2`: Security Server for the service consumer (`niis/xroad-security-server-sidecar:7.8.3`).
-5. `is`: example information system that provides the test SOAP services (`niis/example-adapter:latest`). `ss1` reaches it at `http://is:8080/example-adapter/Endpoint`; from the host it listens on port `3080`.
+3. `ss-moj`: Security Server for the management services provider and the service provider (`niis/xroad-security-server-sidecar:7.8.3`).
+4. `ss-mtc`: Security Server for the service consumer (`niis/xroad-security-server-sidecar:7.8.3`).
+5. `is`: example information system that provides the test SOAP services (`niis/example-adapter:latest`). `ss-moj` reaches it at `http://is:8080/example-adapter/Endpoint`; from the host it listens on port `3080`.
+6. `dnrn`: DNRN identity card register (mock), the provider information system of the identity card validation scenario (`python:3.13.1-alpine`, source in `services/dnrn`). `ss-moj` reaches it at `http://dnrn:8080`.
+7. `portal`: workshop portal (`nginx:1.27-alpine`) with the landing page, live server status and the documentation, at <http://localhost:8000>.
 
 Configuration and data are stored in named volumes, so you can recreate the containers without losing their state. See [Volumes and Resetting](#volumes-and-resetting).
 
-![Workshop environment: Central Server, trust services, Security Servers ss1 and ss2, the example information system and the external REST API](docs/workshop-environment.svg)
+![Workshop environment: Central Server, trust services, Security Servers ss-moj and ss-mtc, the example information system and the external REST API](docs/workshop-environment.svg)
 
 The diagram is drawn with the X-Road draw.io library. Its source is [`docs/workshop-environment.drawio`](docs/workshop-environment.drawio).
 
@@ -45,10 +47,10 @@ Follow the logs of all containers:
 docker compose logs -f
 ```
 
-Follow the logs of a single container, for example `ss1`:
+Follow the logs of a single container, for example `ss-moj`:
 
 ```bash
-docker logs -f ss1
+docker logs -f ss-moj
 ```
 
 > [!WARNING]
@@ -62,11 +64,15 @@ The workshop builds the following X-Road instance `TEST`. Member classes are `CO
 
 | Member name | Member identifier | Subsystem | Subsystem role | Security Server |
 | --- | --- | --- | --- | --- |
-| Operator | `TEST:GOV:1234` | – | Security Server owner | `ss1` |
-| Operator | `TEST:GOV:1234` | Management (`TEST:GOV:1234:MANAGEMENT`) | Management services provider | `ss1` |
-| Operator | `TEST:GOV:1234` | Test Service (`TEST:GOV:1234:TestService`) | Service provider | `ss1` |
-| Organisation 1 | `TEST:COM:4321` | – | Security Server owner | `ss2` |
-| Organisation 1 | `TEST:COM:4321` | Test Client (`TEST:COM:4321:TestClient`) | Service consumer | `ss2` |
+| Ministry of Justice | `TEST:GOV:1234` | – | Security Server owner | `ss-moj` |
+| Ministry of Justice | `TEST:GOV:1234` | Management (`TEST:GOV:1234:MANAGEMENT`) | Management services provider | `ss-moj` |
+| Ministry of Justice | `TEST:GOV:1234` | Test Service (`TEST:GOV:1234:TestService`) | Service provider | `ss-moj` |
+| Ministry of Justice | `TEST:GOV:1234` | DNRN (`TEST:GOV:1234:DNRN`) | Provider of the `IdentityCard` service | `ss-moj` |
+| Ministry of Transport and Communications | `TEST:GOV:4321` | – | Security Server owner | `ss-mtc` |
+| Ministry of Transport and Communications | `TEST:GOV:4321` | Test Client (`TEST:GOV:4321:TestClient`) | Service consumer | `ss-mtc` |
+| Ministry of Transport and Communications | `TEST:GOV:4321` | DNTT (`TEST:GOV:4321:DNTT`) | Consumer of `IdentityCard` | `ss-mtc` |
+
+DNTT validates identity cards with DNRN over X-Road; see [6. Scenario: Identity Card Validation](docs/configuration-guide.md#6-scenario-identity-card-validation) and the live demo in the portal.
 
 `TestService` provides the following services. `TestClient` has access rights to all of them.
 
@@ -94,15 +100,16 @@ Use these values when following the X-Road configuration guides:
 | Software token PIN (`XROAD_TOKEN_PIN`) | `123456xrd!` |
 | OCSP responder URL | `http://ca:8888` |
 | TSA URL | `http://ca:8899` |
-| Security Server DNS names for authentication certificates | `ss1`, `ss2` |
+| Security Server DNS names for authentication certificates | `ss-moj`, `ss-mtc` |
 
 The user interfaces are available at:
 
 | Component | Address | Credentials |
 | --- | --- | --- |
+| Workshop portal and docs | <http://localhost:8000> | – |
 | Central Server | <https://localhost:4000> | `xrd` / `secret` |
-| Security Server `ss1` | <https://localhost:1000> | `xrd` / `secret` |
-| Security Server `ss2` | <https://localhost:2000> | `xrd` / `secret` |
+| Security Server `ss-moj` | <https://localhost:1000> | `xrd` / `secret` |
+| Security Server `ss-mtc` | <https://localhost:2000> | `xrd` / `secret` |
 | Test CA | <http://localhost:8888/testca/> | – |
 
 > [!WARNING]
@@ -115,9 +122,9 @@ The user interfaces are available at:
 | File | Servers | Configures |
 | --- | --- | --- |
 | `local.ini` | `cs` | Automatic approval of authentication certificate registration, client registration and owner change requests. |
-| `local.ini` | `ss1`, `ss2` | ACME challenge port and automatic activation of authentication and ACME signing certificates. |
-| `mail.yml` | `ss1`, `ss2` | Mail server and member contacts for notifications and ACME. |
-| `acme.yml` | `ss1`, `ss2` | ACME external account binding (EAB) credentials. |
+| `local.ini` | `ss-moj`, `ss-mtc` | ACME challenge port and automatic activation of authentication and ACME signing certificates. |
+| `mail.yml` | `ss-moj`, `ss-mtc` | Mail server and member contacts for notifications and ACME. |
+| `acme.yml` | `ss-moj`, `ss-mtc` | ACME external account binding (EAB) credentials. |
 
 > [!NOTE]
 > `mail.yml` and `acme.yml` contain credentials. The values in this repository are test values only.
@@ -129,14 +136,14 @@ The files are copied only once because X-Road writes to them itself: a Security 
 To apply changes made to the files in the repository, do one of the following:
 
 * Start from scratch with `docker compose down -v`. This removes all volumes, see [Volumes and Resetting](#volumes-and-resetting).
-* Delete the marker file and restart the container, for example for `ss1`:
+* Delete the marker file and restart the container, for example for `ss-moj`:
 
   ```bash
-  docker exec ss1 rm /etc/xroad/conf.d/.workshop-config-copied
+  docker exec ss-moj rm /etc/xroad/conf.d/.workshop-config-copied
   ```
 
   ```bash
-  docker compose restart ss1
+  docker compose restart ss-moj
   ```
 
 > [!WARNING]
@@ -161,10 +168,10 @@ Run the script again whenever the `ca-data` volume is recreated.
 
 ### OCSP Cache
 
-To empty the OCSP response cache of a Security Server and make it fetch new OCSP responses, give the server name (`ss1` or `ss2`) to [`scripts/clear-ocsp-cache.sh`](scripts/clear-ocsp-cache.sh):
+To empty the OCSP response cache of a Security Server and make it fetch new OCSP responses, give the server name (`ss-moj` or `ss-mtc`) to [`scripts/clear-ocsp-cache.sh`](scripts/clear-ocsp-cache.sh):
 
 ```bash
-scripts/clear-ocsp-cache.sh ss1
+scripts/clear-ocsp-cache.sh ss-moj
 ```
 
 The script follows the NIIS Knowledge Base article [How to Empty the OCSP Cache on the Security Server](https://nordic-institute.atlassian.net/wiki/spaces/XRDKB/pages/4916758/How+to+Empty+the+OCSP+Cache+on+the+Security+Server), adapted to the Sidecar container, where the services run under supervisord:
@@ -180,19 +187,19 @@ The consumer ports of the Security Servers are:
 
 | Security Server | HTTP (in network / from host) | HTTPS (in network / from host) |
 | --- | --- | --- |
-| `ss1` | `8080` / `1080` | `8443` / `1443` |
-| `ss2` | `8080` / `2080` | `8443` / `2443` |
+| `ss-moj` | `8080` / `1080` | `8443` / `1443` |
+| `ss-mtc` | `8080` / `2080` | `8443` / `2443` |
 
-The connection type of the client subsystem decides which port to use. `TestClient` uses HTTP, so send its requests to `http://ss2:8080` inside `xroad-network` or `http://localhost:2080` from the host.
+The connection type of the client subsystem decides which port to use. `TestClient` uses HTTP, so send its requests to `http://ss-mtc:8080` inside `xroad-mtc-network` or `http://localhost:2080` from the host.
 
 ### Sending Requests
 
-[`scripts/send-request.sh`](scripts/send-request.sh) runs curl (`curlimages/curl:8.11.1`) in a container attached to `xroad-network`, so the servers can be reached by their container names. All arguments are passed to curl as-is. The script hides curl's progress meter by default; add `--progress-meter` to show it.
+[`scripts/send-request.sh`](scripts/send-request.sh) runs curl (`curlimages/curl:8.11.1`) in a container attached to `xroad-mtc-network`, so the servers can be reached by their container names. All arguments are passed to curl as-is. The script hides curl's progress meter by default; add `--progress-meter` to show it.
 
 JSON and XML responses are pretty-printed by [`scripts/format-response.py`](scripts/format-response.py), which runs in a `python:3.13.1-alpine` container, so Python doesn't need to be installed on the host: the script only needs bash and Docker. Response headers printed with `-i` and other content types, such as YAML, are shown unchanged. To print the response exactly as received, pass `--raw` as the first argument:
 
 ```bash
-scripts/send-request.sh --raw -d @requests/getRandom.xml --header "Content-Type: text/xml" -X POST http://ss2:8080
+scripts/send-request.sh --raw -d @requests/getRandom.xml --header "Content-Type: text/xml" -X POST http://ss-mtc:8080
 ```
 
 The first request downloads the curl and Python images, so it takes longer than the following ones.
@@ -200,7 +207,7 @@ The first request downloads the curl and Python images, so it takes longer than 
 The current directory is mounted as the working directory, so `-d @file.xml` works for files under it but not for paths such as `../file.xml`.
 
 ```bash
-scripts/send-request.sh -d @requests/getRandom.xml --header "Content-Type: text/xml" -X POST http://ss2:8080
+scripts/send-request.sh -d @requests/getRandom.xml --header "Content-Type: text/xml" -X POST http://ss-mtc:8080
 ```
 
 `requests/` contains these example requests from `TestClient` to `TestService`:
@@ -211,13 +218,13 @@ scripts/send-request.sh -d @requests/getRandom.xml --header "Content-Type: text/
 
 ## Adding Your Own Services
 
-Add your own services to a provider subsystem on `ss1` and use `ss2` as the consumer. Before calling a service, check the connection type of the client subsystem, because a wrong connection type causes an error.
+Add your own services to a provider subsystem on `ss-moj` and use `ss-mtc` as the consumer. Before calling a service, check the connection type of the client subsystem, because a wrong connection type causes an error.
 
-To test your own information system, add it as a service in `docker compose` attached to `xroad-network`, like `is` in [`compose.yaml`](compose.yaml). Security Servers can then reach it by its container name.
+To test your own information system, add it as a service in `docker compose` attached to `xroad-mtc-network`, like `is` in [`compose.yaml`](compose.yaml). Security Servers can then reach it by its container name.
 
 ## Volumes and Resetting
 
-Each container stores its state in named volumes (for example `cs-conf-data`, `ca-data`, `ss1-db-data`), defined in [`compose.yaml`](compose.yaml).
+Each container stores its state in named volumes (for example `cs-conf-data`, `ca-data`, `ss-moj-db-data`), defined in [`compose.yaml`](compose.yaml).
 
 To remove the containers and all volumes, including the CA and its keys:
 
@@ -228,3 +235,9 @@ docker compose down -v
 ## License
 
 This project is licensed under the MIT License. See [LICENSE](LICENSE).
+
+## Portal login details
+
+The portal shows the Security Server token PIN and UI login on its Environment tab.
+They are read from `portal/html/admin/settings.json`, which is not in the repository:
+copy `portal/html/admin/settings.example.json` to `settings.json` and fill in your values.

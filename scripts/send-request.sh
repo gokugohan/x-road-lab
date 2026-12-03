@@ -5,8 +5,8 @@
 # it; pass --progress-meter to show it. The current directory is mounted as
 # the working directory, so files under it can be referenced with relative
 # paths (e.g. -d @getRandom.xml). The container is attached to the
-# xroad-network, so the workshop servers can be reached by their container
-# names (e.g. http://ss2:8080) in addition to external hosts.
+# xroad-mtc-network, so the workshop servers can be reached by their container
+# names (e.g. http://ss-mtc:8080) in addition to external hosts.
 #
 # JSON and XML responses are pretty-printed by format-response.py, which also
 # runs in a container. Pass --raw as the first argument to print the response
@@ -14,12 +14,12 @@
 #
 # Example:
 #   cd requests
-#   ../scripts/send-request.sh -d @getRandom.xml --header "Content-Type: text/xml" -X POST http://ss2:8080
+#   ../scripts/send-request.sh -d @getRandom.xml --header "Content-Type: text/xml" -X POST http://ss-mtc:8080
 set -euo pipefail
 
 CURL_IMAGE=curlimages/curl:8.11.1
 PYTHON_IMAGE=python:3.13.1-alpine
-NETWORK=xroad-network
+NETWORK=${XROAD_NETWORK:-xroad-mtc-network}
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 curl_in_container() {

@@ -16,7 +16,7 @@
         <mxCell id="ws-4" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#948DA8;strokeWidth=2;dashed=1;arcSize=3;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="40" y="100" width="1010" height="650" />
         </mxCell>
-        <mxCell id="ws-5" value="Docker network: xroad-network" style="text;html=1;align=left;verticalAlign=top;resizable=0;points=[];whiteSpace=wrap;fontColor=#948DA8;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+        <mxCell id="ws-5" value="Docker network: xroad-mtc-network" style="text;html=1;align=left;verticalAlign=top;resizable=0;points=[];whiteSpace=wrap;fontColor=#948DA8;fontSize=13;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="60" y="110" width="400" height="20" />
         </mxCell>
         <mxCell id="ws-6" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#948DA8;strokeWidth=2;dashed=1;arcSize=3;" vertex="1" parent="1">
@@ -34,13 +34,13 @@
         <mxCell id="ws-10" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EFEBFB;strokeColor=none;arcSize=5;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="70" y="400" width="410" height="320" />
         </mxCell>
-        <mxCell id="ws-11" value="&lt;b&gt;Organisation 1&lt;/b&gt; (TEST:COM:4321)&lt;br&gt;Subsystem TestClient" style="text;html=1;align=left;verticalAlign=top;resizable=0;points=[];whiteSpace=wrap;fontColor=#663CDC;fontSize=12;" vertex="1" parent="1">
+        <mxCell id="ws-11" value="&lt;b&gt;MTC&lt;/b&gt; (TEST:GOV:4321)&lt;br&gt;Subsystems DNTT, TestClient" style="text;html=1;align=left;verticalAlign=top;resizable=0;points=[];whiteSpace=wrap;fontColor=#663CDC;fontSize=12;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="90" y="680" width="380" height="36" />
         </mxCell>
         <mxCell id="ws-12" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EFEBFB;strokeColor=none;arcSize=5;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="600" y="400" width="420" height="320" />
         </mxCell>
-        <mxCell id="ws-13" value="&lt;b&gt;Operator&lt;/b&gt; (TEST:GOV:1234)&lt;br&gt;Subsystems TestService, MANAGEMENT" style="text;html=1;align=left;verticalAlign=top;resizable=0;points=[];whiteSpace=wrap;fontColor=#663CDC;fontSize=12;" vertex="1" parent="1">
+        <mxCell id="ws-13" value="&lt;b&gt;MOJ&lt;/b&gt; (TEST:GOV:1234)&lt;br&gt;Subsystems DNRN, TestService, MANAGEMENT" style="text;html=1;align=left;verticalAlign=top;resizable=0;points=[];whiteSpace=wrap;fontColor=#663CDC;fontSize=12;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="620" y="680" width="390" height="36" />
         </mxCell>
         <mxCell id="ws-14" value="" style="group" parent="1" vertex="1" connectable="0">
@@ -112,7 +112,7 @@
         <mxCell id="ws-36" value="" style="shape=image;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;aspect=fixed;imageAspect=0;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB3aWR0aD0iMjBweCIgaGVpZ2h0PSIxOHB4IiB2aWV3Qm94PSIwIDAgMjAgMTgiIHZlcnNpb249IjEuMSI+JiN4YTsgICAgPCEtLSBHZW5lcmF0b3I6IFNrZXRjaCA1OCAoODQ2NjMpIC0gaHR0cHM6Ly9za2V0Y2guY29tIC0tPiYjeGE7ICAgIDx0aXRsZT5Db21iaW5lZCBTaGFwZTwvdGl0bGU+JiN4YTsgICAgPGRlc2M+Q3JlYXRlZCB3aXRoIFNrZXRjaC48L2Rlc2M+JiN4YTsgICAgPGcgaWQ9IlN0eWxlZ3VpZGUtJmFtcDstVHlwZXBhZ2VzIiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIj4mI3hhOyAgICAgICAgPGcgaWQ9Ikljb25zIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtODg4LjAwMDAwMCwgLTQ3Ny4wMDAwMDApIiBmaWxsPSIjNjYzQ0RDIj4mI3hhOyAgICAgICAgICAgIDxwYXRoIGQ9Ik04OTIsNDgzIEw4OTQsNDgzIEw4OTQsNDkxIEw4OTcsNDkxIEw4OTcsNDgzIEw4OTksNDgzIEw4OTksNDkxIEw5MDIsNDkxIEw5MDIsNDgzIEw5MDQsNDgzIEw5MDQsNDkxIEw5MDYsNDkxIEw5MDYsNDkzIEw5MDgsNDkzIEw5MDgsNDk1IEw4ODgsNDk1IEw4ODgsNDkzIEw4OTAsNDkzIEw4OTAsNDkxIEw4OTIsNDkxIEw4OTIsNDgzIFogTTg5OCw0NzcgQzkwMS44MjQzMzQsNDc3IDkwNS4wNTg3NzcsNDc5LjUyNTYyMyA5MDYuMTI2Mzc1LDQ4Mi45OTk5MTQgTDg4OS44NzM2MjUsNDgyLjk5OTkxNCBDODkwLjk0MTIyMyw0NzkuNTI1NjIzIDg5NC4xNzU2NjYsNDc3IDg5OCw0NzcgWiIgaWQ9IkNvbWJpbmVkLVNoYXBlIi8+JiN4YTsgICAgICAgIDwvZz4mI3hhOyAgICA8L2c+JiN4YTs8L3N2Zz4=;" parent="ws-34" vertex="1">
           <mxGeometry x="30" y="13.079214843749924" width="20" height="18" as="geometry" />
         </mxCell>
-        <mxCell id="ws-37" value="&lt;b&gt;ss2&lt;/b&gt;&lt;br&gt;Service consumer&lt;br&gt;UI: localhost:2000" style="text;html=1;align=center;verticalAlign=top;resizable=0;points=[];whiteSpace=wrap;fontColor=#948DA8;fontSize=12;" vertex="1" parent="1">
+        <mxCell id="ws-37" value="&lt;b&gt;ss-mtc&lt;/b&gt;&lt;br&gt;Service consumer&lt;br&gt;UI: localhost:2000" style="text;html=1;align=center;verticalAlign=top;resizable=0;points=[];whiteSpace=wrap;fontColor=#948DA8;fontSize=12;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="260" y="566" width="160" height="60" />
         </mxCell>
         <mxCell id="ws-38" value="" style="group" parent="1" vertex="1" connectable="0">
@@ -124,7 +124,7 @@
         <mxCell id="ws-40" value="" style="shape=image;verticalLabelPosition=bottom;labelBackgroundColor=#ffffff;verticalAlign=top;aspect=fixed;imageAspect=0;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB3aWR0aD0iMjBweCIgaGVpZ2h0PSIxOHB4IiB2aWV3Qm94PSIwIDAgMjAgMTgiIHZlcnNpb249IjEuMSI+JiN4YTsgICAgPCEtLSBHZW5lcmF0b3I6IFNrZXRjaCA1OCAoODQ2NjMpIC0gaHR0cHM6Ly9za2V0Y2guY29tIC0tPiYjeGE7ICAgIDx0aXRsZT5Db21iaW5lZCBTaGFwZTwvdGl0bGU+JiN4YTsgICAgPGRlc2M+Q3JlYXRlZCB3aXRoIFNrZXRjaC48L2Rlc2M+JiN4YTsgICAgPGcgaWQ9IlN0eWxlZ3VpZGUtJmFtcDstVHlwZXBhZ2VzIiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIj4mI3hhOyAgICAgICAgPGcgaWQ9Ikljb25zIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtODg4LjAwMDAwMCwgLTQ3Ny4wMDAwMDApIiBmaWxsPSIjNjYzQ0RDIj4mI3hhOyAgICAgICAgICAgIDxwYXRoIGQ9Ik04OTIsNDgzIEw4OTQsNDgzIEw4OTQsNDkxIEw4OTcsNDkxIEw4OTcsNDgzIEw4OTksNDgzIEw4OTksNDkxIEw5MDIsNDkxIEw5MDIsNDgzIEw5MDQsNDgzIEw5MDQsNDkxIEw5MDYsNDkxIEw5MDYsNDkzIEw5MDgsNDkzIEw5MDgsNDk1IEw4ODgsNDk1IEw4ODgsNDkzIEw4OTAsNDkzIEw4OTAsNDkxIEw4OTIsNDkxIEw4OTIsNDgzIFogTTg5OCw0NzcgQzkwMS44MjQzMzQsNDc3IDkwNS4wNTg3NzcsNDc5LjUyNTYyMyA5MDYuMTI2Mzc1LDQ4Mi45OTk5MTQgTDg4OS44NzM2MjUsNDgyLjk5OTkxNCBDODkwLjk0MTIyMyw0NzkuNTI1NjIzIDg5NC4xNzU2NjYsNDc3IDg5OCw0NzcgWiIgaWQ9IkNvbWJpbmVkLVNoYXBlIi8+JiN4YTsgICAgICAgIDwvZz4mI3hhOyAgICA8L2c+JiN4YTs8L3N2Zz4=;" parent="ws-38" vertex="1">
           <mxGeometry x="30" y="13.079214843749924" width="20" height="18" as="geometry" />
         </mxCell>
-        <mxCell id="ws-41" value="&lt;b&gt;ss1&lt;/b&gt;&lt;br&gt;Service provider,&lt;br&gt;management services&lt;br&gt;UI: localhost:1000" style="text;html=1;align=center;verticalAlign=top;resizable=0;points=[];whiteSpace=wrap;fontColor=#948DA8;fontSize=12;" vertex="1" parent="1">
+        <mxCell id="ws-41" value="&lt;b&gt;ss-moj&lt;/b&gt;&lt;br&gt;Service provider,&lt;br&gt;management services&lt;br&gt;UI: localhost:1000" style="text;html=1;align=center;verticalAlign=top;resizable=0;points=[];whiteSpace=wrap;fontColor=#948DA8;fontSize=12;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="600" y="566" width="160" height="60" />
         </mxCell>
         <mxCell id="ws-42" value="" style="group" vertex="1" connectable="0" parent="1">

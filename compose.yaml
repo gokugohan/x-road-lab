@@ -1,91 +1,128 @@
+
+name: x-road-mtc
+
 services:
-  cs:
+  central-service:
     image: niis/xroad-central-server:noble-7.8.3
-    container_name: cs
+    container_name: central-service
     entrypoint: ["/bin/bash", "/workshop/copy-config.sh"]
     command: ["/root/entrypoint.sh"]
+    restart: unless-stopped
     environment:
       XROAD_TOKEN_PIN: 123456xrd!
     ports:
-      - 4000:4000
+      - "127.0.0.1:4000:4000"
     volumes:
       - cs-db-volume:/var/lib/postgresql/16/main
       - cs-conf-volume:/etc/xroad
       - ./config/copy-config.sh:/workshop/copy-config.sh:ro
       - ./config/cs:/workshop/config:ro
     networks:
-      - xroad-network
+      xroad-network:
+        aliases:
+          - cs
 
   ca:
     image: ghcr.io/nordic-institute/xrddev-testca:latest
+    restart: unless-stopped
     container_name: ca
     ports:
-      - 8888:8888
+      - "127.0.0.1:8888:8888"
     volumes:
       - ca-volume:/home/ca
     networks:
       - xroad-network
-      
-  ss1:
+
+  ss-moj:
     image: niis/xroad-security-server-sidecar:7.8.3
-    container_name: ss1
-    entrypoint: ["/bin/bash", "/workshop/copy-config.sh"]
+    container_name: ss-moj
+    restart: unless-stopped
     command: ["/root/entrypoint.sh"]
+    entrypoint: ["/bin/bash", "/workshop/copy-config.sh"]
     ports:
-      - 1000:4000
-      - 1080:8080
-      - 1443:8443
+      - "127.0.0.1:1000:4000"
+      - "127.0.0.1:1080:8080"
+      - "127.0.0.1:1443:8443"
     environment:
       XROAD_TOKEN_PIN: 123456xrd!
       XROAD_ADMIN_USER: xrd
       XROAD_ADMIN_PASSWORD: secret
       XROAD_LOG_LEVEL: INFO
     volumes:
-      - ss1-db-volume:/var/lib/postgresql/16/main
-      - ss1-conf-volume:/etc/xroad
-      - ss1-archive-volume:/var/lib/xroad
+      - ss-moj-db-volume:/var/lib/postgresql/16/main
+      - ss-moj-conf-volume:/etc/xroad
+      - ss-moj-archive-volume:/var/lib/xroad
       - ./config/copy-config.sh:/workshop/copy-config.sh:ro
-      - ./config/ss1:/workshop/config:ro
+      - ./config/ss-moj:/workshop/config:ro
     networks:
       - xroad-network
     depends_on:
-      - cs
+      - central-service
       - ca
-  
-  ss2:
+
+  ss-mtc:
     image: niis/xroad-security-server-sidecar:7.8.3
-    container_name: ss2
+    restart: unless-stopped
+    container_name: ss-mtc
     entrypoint: ["/bin/bash", "/workshop/copy-config.sh"]
     command: ["/root/entrypoint.sh"]
     ports:
-      - 2000:4000
-      - 2080:8080
-      - 2443:8443
+      - "127.0.0.1:2000:4000"
+      - "127.0.0.1:2080:8080"
+      - "127.0.0.1:2443:8443"
     environment:
       XROAD_TOKEN_PIN: 123456xrd!
       XROAD_ADMIN_USER: xrd
       XROAD_ADMIN_PASSWORD: secret
       XROAD_LOG_LEVEL: INFO
     volumes:
-      - ss2-db-volume:/var/lib/postgresql/16/main
-      - ss2-conf-volume:/etc/xroad
-      - ss2-archive-volume:/var/lib/xroad
+      - ss-mtc-db-volume:/var/lib/postgresql/16/main
+      - ss-mtc-conf-volume:/etc/xroad
+      - ss-mtc-archive-volume:/var/lib/xroad
       - ./config/copy-config.sh:/workshop/copy-config.sh:ro
-      - ./config/ss2:/workshop/config:ro
+      - ./config/ss-mtc:/workshop/config:ro
     networks:
       - xroad-network
     depends_on:
-      - cs
+      - central-service
       - ca
 
   is:
     image: niis/example-adapter:latest
+    restart: unless-stopped
     container_name: is
     ports:
-      - 3080:8080
+      - "127.0.0.1:3080:8080"
     networks:
       - xroad-network
-      
+
+  dnrn:
+    # DNRN identity card register (mock), the provider information system
+    # of the identity card validation scenario. Reached by ss-moj at
+    # http://dnrn:8080; not published on the host.
+    image: python:3.13.1-alpine
+    container_name: dnrn
+    restart: unless-stopped
+    command: ["python", "-I", "/app/app.py"]
+    user: "65534:65534"
+    volumes:
+      - ./services/dnrn:/app:ro
+    networks:
+      - xroad-network
+
+  portal:
+    image: nginx:1.27-alpine
+    container_name: portal
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:80"
+    volumes:
+      - ./portal/html:/usr/share/nginx/html:ro
+      - ./portal/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./:/srv/repo:ro
+    networks:
+      - xroad-network
+
 volumes:
   cs-db-volume:
     name: cs-db-data
@@ -93,21 +130,20 @@ volumes:
     name: cs-conf-data
   ca-volume:
     name: ca-data
-  ss1-db-volume:
-    name: ss1-db-data
-  ss1-conf-volume:
-    name: ss1-conf-data
-  ss1-archive-volume:
-    name: ss1-archive-data
-  ss2-db-volume:
-    name: ss2-db-data
-  ss2-conf-volume:
-    name: ss2-conf-data
-  ss2-archive-volume:
-    name: ss2-archive-data
+  ss-moj-db-volume:
+    name: ss-moj-db-data
+  ss-moj-conf-volume:
+    name: ss-moj-conf-data
+  ss-moj-archive-volume:
+    name: ss-moj-archive-data
+  ss-mtc-db-volume:
+    name: ss-mtc-db-data
+  ss-mtc-conf-volume:
+    name: ss-mtc-conf-data
+  ss-mtc-archive-volume:
+    name: ss-mtc-archive-data
 
 networks:
   xroad-network:
-    name: xroad-network
+    name: xroad-mtc-network
     driver: bridge
-
