@@ -9,7 +9,7 @@ from rest_framework.decorators import action, api_view
 from rest_framework.response import Response
 
 from . import trace as trace_mod
-from .documents import DEFAULT_TYPE, DOCUMENTS
+from .dnrn_services import DEFAULT_TYPE, DNRN_SERVICES
 from .endpoints import ENDPOINTS
 from .forms import DocumentForm
 from .hints import fix_for
@@ -24,7 +24,7 @@ SOURCES = [
     ("xroad.py", "X-Road client: the request DNTT sends to ss-mtc"),
     ("views.py", "REST API and pages (Django REST framework)"),
     ("serializers.py", "Request and response JSON of the API"),
-    ("documents.py", "Document types and their X-Road services"),
+    ("dnrn_services.py", "The DNRN services DNTT calls: service codes and paths"),
     ("trace.py", "Reads the records of ss-mtc, ss-moj and DNRN"),
     ("urls.py", "URL routes"),
 ]
@@ -38,7 +38,7 @@ def _sources():
 
 def _documents():
     """Document types for the page: labels, test numbers and X-Road service."""
-    return {key: {**doc, "service": service_id(key)} for key, doc in DOCUMENTS.items()}
+    return {key: {**doc, "service": service_id(key)} for key, doc in DNRN_SERVICES.items()}
 
 
 @require_http_methods(["GET", "POST"])
@@ -58,12 +58,12 @@ def validate(request):
         check = get_object_or_404(DocumentCheck, pk=int(request.GET["check"]))
 
     if form.is_bound:
-        doc_type = form.data.get("document_type") if form.data.get("document_type") in DOCUMENTS else DEFAULT_TYPE
+        doc_type = form.data.get("document_type") if form.data.get("document_type") in DNRN_SERVICES else DEFAULT_TYPE
         number = form.data.get("document_number", "")
     elif check:
         doc_type, number = check.document_type, check.document_number
     else:
-        doc_type = request.GET.get("type") if request.GET.get("type") in DOCUMENTS else DEFAULT_TYPE
+        doc_type = request.GET.get("type") if request.GET.get("type") in DNRN_SERVICES else DEFAULT_TYPE
         number = ""
 
     return render(request, "checks/validate.html", {
@@ -73,7 +73,7 @@ def validate(request):
         "fix": fix_for(check) if check else None,
         "documents": _documents(),
         "doc_type": doc_type,
-        "doc": DOCUMENTS[doc_type],
+        "doc": DNRN_SERVICES[doc_type],
         "number": number,
     })
 
@@ -98,7 +98,7 @@ def api_index(request):
     return Response({
         "app": "DNTT document validation",
         "baseUrl": origin + "/api/v1/",
-        "documentTypes": {key: service_id(key) for key in DOCUMENTS},
+        "documentTypes": {key: service_id(key) for key in DNRN_SERVICES},
         "endpoints": [{**e, "url": origin + e["path"]} for e in ENDPOINTS],
     })
 

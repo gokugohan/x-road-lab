@@ -3,7 +3,7 @@ import re
 from django import forms
 from django.core.exceptions import ValidationError
 
-from .documents import CHOICES, DEFAULT_TYPE, DOCUMENTS
+from .dnrn_services import CHOICES, DEFAULT_TYPE, DNRN_SERVICES
 
 
 def clean_number(value):
@@ -15,8 +15,8 @@ def check_number(document_type, number):
     """Only the shape is checked here (allowed characters, sensible length),
     so the number cannot change the request path. Whether the number itself
     is correct, including its check digit, is for DNRN to decide."""
-    if not re.fullmatch(DOCUMENTS[document_type]["pattern"], number):
-        raise ValidationError(f"This is not a {DOCUMENTS[document_type]['number_label'].lower()}.", code="format")
+    if not re.fullmatch(DNRN_SERVICES[document_type]["pattern"], number):
+        raise ValidationError(f"This is not a {DNRN_SERVICES[document_type]['number_label'].lower()}.", code="format")
 
 
 class DocumentForm(forms.Form):
