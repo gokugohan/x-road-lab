@@ -247,6 +247,7 @@ section h2 { font-size: 26px; line-height: 1.25; margin: 0; color: var(--navy-90
   padding: 8px 14px; border-radius: 7px; cursor: pointer; min-height: 36px; display: inline-flex; gap: 6px; align-items: center;
 }
 .mode-switch button[aria-pressed="true"] { background: var(--surface); color: var(--navy-900); box-shadow: var(--shadow-sm); }
+.doc-switch { margin-bottom: 14px; flex-wrap: wrap; }
 .mode-note { font-size: 12.5px; color: var(--muted); margin-top: 8px; text-align: right; max-width: 340px; margin-left: auto; }
 .mode-note .status { margin-right: 4px; }
 
@@ -914,15 +915,7 @@ footer code { background: #fff !important; border-color: var(--border) !importan
 
 /* Language switch (app bar) */
 .appbar-right { display: flex; align-items: center; gap: 14px; }
-.lang-switch { display: inline-flex; padding: 3px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; }
-.lang-switch button {
-  font: 500 13px var(--font); color: var(--muted); background: transparent; border: 0; border-radius: 6px;
-  padding: 5px 12px; min-height: 30px; cursor: pointer; transition: background .15s, color .15s;
-}
-.lang-switch button:hover { color: var(--text); }
-.lang-switch button[aria-pressed="true"] { background: #fff; color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(15,23,42,.08); }
-.doc-lang-note { margin: 0 0 20px; padding: 10px 14px; font-size: 13.5px; color: var(--info); background: var(--info-bg); border: 1px solid var(--info-bd); border-radius: var(--radius-sm); }
-/* Tetun runs longer than English: let labels wrap, never clip */
+/* Long labels wrap, never clip */
 .btn { white-space: normal; text-align: center; }
 .svc-table .actions .btn { white-space: nowrap; }
 

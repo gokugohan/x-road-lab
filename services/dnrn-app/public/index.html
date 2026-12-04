@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DNRN app</title>
+  <link rel="stylesheet" href="assets/console.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">DNRN</div>
+      <div>
+        <div class="brand-name">DNRN</div>
+        <div class="brand-sub">Registry and Notary</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <a href="#live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg><span>Live</span></a>
+      <a href="#api"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg><span>API</span></a>
+      <a href="#test-data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span>Test data</span></a>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <h1 id="heading">Live</h1>
+      <span class="spacer"></span>
+      <span class="pill" id="live-pill">Connecting…</span>
+    </header>
+
+    <main class="content">
+      <!-- Live: each request the API receives, as it is received, processed and returned -->
+      <div class="view" id="view-live">
+        <section class="card">
+          <div class="flow-wrap" style="border-top:0">
+            <div>
+              <div class="flow-stage">
+                <div class="flow">
+                  <div class="flow-line" style="left:0;width:50%"><span class="lbl">HTTP · from X-Road</span></div>
+                  <div class="flow-line" style="left:50%;width:50%"><span class="lbl">lookup</span></div>
+                  <div class="flow-node ss" style="left:0%" data-node="0">
+                    <div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
+                    <div class="name">ss-moj</div><div class="sub">Security Server · MOJ</div><div class="stamp"></div>
+                  </div>
+                  <div class="flow-node" style="left:50%" data-node="1">
+                    <div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg></div>
+                    <div class="name">DNRN API</div><div class="sub">this application</div><div class="stamp"></div>
+                  </div>
+                  <div class="flow-node" style="left:100%" data-node="2">
+                    <div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></div>
+                    <div class="name">Register</div><div class="sub" id="register-name">documents</div><div class="stamp"></div>
+                  </div>
+                  <div class="packet" id="packet"></div>
+                </div>
+              </div>
+              <div class="caption" id="caption">Waiting for requests. Send one from the DNTT app.</div>
+            </div>
+            <div class="flow-side" id="detail"><p class="muted" style="margin:0">Each request shows here as it is received, processed and returned.</p></div>
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2>Incoming requests</h2><span class="spacer"></span><span class="muted small">Click a row to replay it</span></div>
+          <div class="card-body flush">
+            <table>
+              <thead><tr><th>Time</th><th>Service</th><th>From (X-Road client)</th><th>Result</th><th>X-Road message ID</th></tr></thead>
+              <tbody id="req-body"><tr><td colspan="5" class="empty">No requests yet.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- API -->
+      <div class="view" id="view-api" hidden>
+        <section class="card">
+          <div class="card-body">
+            <dl class="kv" style="margin:0">
+              <dt>Base URL</dt><dd class="mono" id="api-base">–</dd>
+              <dt>X-Road URL</dt><dd class="mono" id="api-xroad">–</dd>
+              <dt>Header</dt><dd class="mono" id="api-header">–</dd>
+              <dt>Endpoint list (JSON)</dt><dd><a class="mono" href="api/v1/" id="api-index">GET /api/v1/</a></dd>
+            </dl>
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2>Endpoints</h2></div>
+          <div class="card-body flush">
+            <table>
+              <thead><tr><th>Service code</th><th>Method</th><th>Path</th><th>Description</th><th>Requests</th></tr></thead>
+              <tbody id="endpoints-body"><tr><td colspan="5" class="empty">…</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2>Example through X-Road</h2></div>
+          <div class="card-body"><pre class="code" id="api-example">…</pre></div>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2>Code</h2><span class="spacer"></span><span class="muted small" id="code-summary"></span></div>
+          <div class="tabs" id="code-tabs"></div>
+          <div class="card-body"><pre class="code source" id="code-body">…</pre></div>
+        </section>
+      </div>
+
+      <!-- Test data -->
+      <div class="view" id="view-test-data" hidden>
+        <section class="card">
+          <div class="tabs" id="test-tabs"></div>
+          <div class="card-body flush">
+            <table>
+              <thead><tr><th>Number</th><th>Expected result</th><th>Detail</th></tr></thead>
+              <tbody id="test-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

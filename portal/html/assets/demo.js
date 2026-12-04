@@ -1,4 +1,6 @@
-// Identity card validation demo: DNTT (MTC) asks DNRN (MOJ) over X-Road.
+// Document validation demo: DNTT (MTC) asks DNRN (MOJ) over X-Road whether an
+// identity card, a passport or a criminal record certificate is valid. Each
+// document is a separate X-Road service of DNRN, with its own access rights.
 //
 // The browser plays the DNTT information system and sends a real X-Road REST
 // request to ss-mtc (proxied by the portal at /demo/xroad/). Afterwards it
@@ -9,18 +11,38 @@
   const T = window.I18N.t;
 
   const CLIENT = 'TEST/GOV/4321/DNTT';
-  const SERVICE = 'TEST/GOV/1234/DNRN/IdentityCard';
+  const PROVIDER = 'TEST/GOV/1234/DNRN';
   const USER_ID = 'dntt-officer-01';
-  const restPath = n => `/v1/identity-cards/${encodeURIComponent(n)}/validity`;
-  const xroadPath = n => `/r1/${SERVICE}${restPath(n)}`;
 
-  const SAMPLES = [
-    ['1002345674', 'valid'],
-    ['1004567895', 'expired'],
-    ['1005678915', 'canceled'],
-    ['1007891235', 'not registered'],
-    ['1002345675', 'wrong check digit'],
-  ];
+  // The documents DNTT can validate: one X-Road service of DNRN each.
+  const DOCS = {
+    IdentityCard: {
+      label: 'Identity card', numberLabel: 'Identity card number (Bilhete de Identidade)', placeholder: '10 digits',
+      path: n => `/v1/identity-cards/${encodeURIComponent(n)}/validity`, register: 'identity cards', openapi: 'identity-card.yaml',
+      rules: ['Format and check digit', 'Lookup in the identity card register', 'Expiry date and cancellation status'],
+      samples: [['1002345674', 'valid'], ['1004567895', 'expired'], ['1005678915', 'canceled'], ['1007891235', 'not registered'], ['1002345675', 'wrong check digit']],
+    },
+    Passport: {
+      label: 'Passport', numberLabel: 'Passport number', placeholder: 'one letter and 7 digits',
+      path: n => `/v1/passports/${encodeURIComponent(n)}/validity`, register: 'passports', openapi: 'passport.yaml',
+      rules: ['Format: one letter and 7 digits', 'Lookup in the passport register', 'Expiry date and cancellation status'],
+      samples: [['P1000017', 'valid'], ['D2000018', 'diplomatic, valid'], ['P1000033', 'expired'], ['P1000041', 'canceled'], ['P9999999', 'not registered']],
+    },
+    CriminalRecord: {
+      label: 'Criminal record certificate', numberLabel: 'Certificate number', placeholder: 'RC-YYYY-NNNNNN',
+      path: n => `/v1/criminal-record-certificates/${encodeURIComponent(n)}/verification`, register: 'criminal records', openapi: 'criminal-record.yaml',
+      rules: ['Format RC-YYYY-NNNNNN', 'Lookup in the criminal record register', 'Revocation and 90-day validity'],
+      samples: [['RC-2026-000412', 'valid'], ['RC-2026-000388', 'valid'], ['RC-2026-000127', 'expired'], ['RC-2026-000295', 'revoked'], ['RC-2026-999999', 'not registered']],
+    },
+  };
+  let doc = 'IdentityCard'; // selected document = X-Road service code
+  const serviceOf = d => `${PROVIDER}/${d}`;
+  const xroadPath = (n, d = doc) => `/r1/${serviceOf(d)}${DOCS[d].path(n)}`;
+
+  // Timeline of the animation in ms, the same as the DNTT app and the DNRN
+  // live view: the packet reaches DNRN 4.6 s after the request is sent, and
+  // the portal (nginx) tells DNRN when it sent it (header X-DNTT-Sent-At).
+  const TIMING = { move: 1000, hold: 800, dnrnWork: 1600 };
 
   // Node positions along the track, in percent.
   const POS = [0, 33.333, 66.667, 100];
@@ -32,7 +54,7 @@
     { key: 'transport', title: 'Secure exchange between servers',      where: 'ss-mtc → ss-moj · mutual TLS, port 5500', move: [1, 2], node: 2, kind: 'req', signed: true },
     { key: 'verify',    title: 'ss-moj verifies and authorizes',       where: 'Security Server of the Ministry of Justice', at: 2, node: 2, kind: 'req', signed: true },
     { key: 'forward',   title: 'ss-moj calls the DNRN register',       where: 'ss-moj → DNRN · MOJ internal network', move: [2, 3], node: 3, kind: 'req' },
-    { key: 'answer',    title: 'DNRN validates the card',              where: 'DNRN identity card register', move: [3, 2], node: 2, kind: 'res' },
+    { key: 'answer',    title: 'DNRN checks the document and answers', where: 'DNRN register → ss-moj', move: [3, 2], node: 2, kind: 'res', hold: TIMING.dnrnWork },
     { key: 'sign-res',  title: 'ss-moj signs the response',            where: 'ss-moj → ss-mtc · mutual TLS', move: [2, 1], node: 1, kind: 'res', signed: true },
     { key: 'deliver',   title: 'DNTT receives the answer',             where: 'ss-mtc → DNTT system', move: [1, 0], node: 0, kind: 'res' },
   ];
@@ -62,16 +84,32 @@
   let exchanges = 0;
   let busy = false;
 
-  // ---------- Samples ----------
+  // ---------- Document and test numbers ----------
   const samplesEl = $('samples');
-  SAMPLES.forEach(([n, label]) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'sample';
-    b.innerHTML = `${n}<small>${escapeHtml(T(label))}</small>`;
-    b.addEventListener('click', () => { input.value = n; input.focus(); });
-    samplesEl.appendChild(b);
-  });
+  function renderSamples() {
+    samplesEl.querySelectorAll('.sample').forEach(b => b.remove());
+    DOCS[doc].samples.forEach(([n, label]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sample';
+      b.innerHTML = `${escapeHtml(n)}<small>${escapeHtml(T(label))}</small>`;
+      b.addEventListener('click', () => { input.value = n; input.focus(); });
+      samplesEl.appendChild(b);
+    });
+  }
+  function setDoc(d) {
+    if (busy || !DOCS[d]) return;
+    doc = d;
+    document.querySelectorAll('#doc-switch [data-doc]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.doc === d)));
+    $('number-label').textContent = T(DOCS[d].numberLabel);
+    input.placeholder = T(DOCS[d].placeholder);
+    input.value = DOCS[d].samples[0][0];
+    $('register-sub').textContent = T(DOCS[d].register);
+    renderSamples();
+    probeLive(false);
+  }
+  document.querySelectorAll('#doc-switch [data-doc]').forEach(b => b.addEventListener('click', () => setDoc(b.dataset.doc)));
+  renderSamples();
 
   // ---------- Timeline ----------
   STEPS.forEach((s, i) => {
@@ -95,7 +133,7 @@
     if (k) k.innerHTML = live.ready ? `<span class="status up">${T('ready')}</span>` : `<span class="status checking">${T('setup pending')}</span>`;
   }
 
-  // Checks whether DNTT may call IdentityCard, using the X-Road metaservice
+  // Checks whether DNTT may call the selected service, using the X-Road metaservice
   // allowedMethods (itself a request through both Security Servers).
   async function probeLive(first) {
     try {
@@ -103,10 +141,10 @@
         headers: { 'X-Road-Client': CLIENT, 'Accept': 'application/json' }, cache: 'no-store',
       });
       const text = await r.text();
-      if (r.ok && text.includes('IdentityCard')) {
+      if (r.ok && text.includes(doc)) {
         live = { ready: true, reason: '' };
       } else if (r.ok) {
-        live = { ready: false, reason: T('DNTT has no access right to IdentityCard yet (guide 6.4).') };
+        live = { ready: false, reason: T('DNTT has no access right to {service} yet (guide 5.2).', { service: doc }) };
       } else {
         const err = parseXroadError(r, text);
         live = { ready: false, reason: err ? hintFor(err).short : T('ss-mtc answered HTTP {status}.', { status: r.status }) };
@@ -135,8 +173,10 @@
   probeCentral();
   setInterval(probeCentral, 30000);
 
-  // Deep link for presentations: index.html?run=1002345674 (opens the demo tab)
+  // Deep link for presentations: index.html?run=1002345674 (opens the demo tab),
+  // with &doc=Passport or &doc=CriminalRecord for the other documents.
   const q = new URLSearchParams(location.search);
+  if (DOCS[q.get('doc')]) setDoc(q.get('doc'));
   if (q.get('run')) {
     input.value = q.get('run');
     setTimeout(() => form.requestSubmit(), 600);
@@ -147,30 +187,31 @@
   form.addEventListener('submit', async e => {
     e.preventDefault();
     if (busy) return;
-    const card = input.value.trim();
+    const card = input.value.replace(/\s+/g, '').toUpperCase();
     if (!card) { input.focus(); return; }
+    input.value = card;
     busy = true;
     runBtn.disabled = true;
     runBtn.innerHTML = `${icon('activity')} ${T('Sending…')}`;
     resetView();
-    try {
-      run = await doLive(card);
-    } catch (err) {
-      run = { card, mode: 'live', fatal: String(err && err.message || err) };
-    }
+    // The animation starts as the request leaves; the answer is back long
+    // before the packet reaches ss-mtc on screen.
+    const d = doc;
+    run = { card, doc: d, mode: 'live' };
+    const answer = doLive(card, d).catch(err => ({ card, doc: d, mode: 'live', fatal: String(err && err.message || err) }));
+    await animate(answer);
     exchanges++;
     $('kpi-exchanges').textContent = exchanges;
-    await animate(run);
     showResult(run);
     fetchLogs(run);
     runBtn.disabled = false;
-    runBtn.innerHTML = `${icon('play')} ${T('Validate card')}`;
+    runBtn.innerHTML = `${icon('play')} ${T('Validate')}`;
     busy = false;
   });
 
-  function requestText(card, host) {
+  function requestText(d, host) {
     return [
-      `GET ${xroadPath(card)} HTTP/1.1`,
+      `GET ${xroadPath(d.card, d.doc)} HTTP/1.1`,
       `Host: ${host}`,
       `X-Road-Client: ${CLIENT}`,
       `X-Road-UserId: ${USER_ID}`,
@@ -178,9 +219,9 @@
     ].join('\n');
   }
 
-  async function doLive(card) {
+  async function doLive(card, d) {
     const t0 = performance.now();
-    const r = await fetch('/demo/xroad' + xroadPath(card), {
+    const r = await fetch('/demo/xroad' + xroadPath(card, d), {
       headers: { 'X-Road-Client': CLIENT, 'X-Road-UserId': USER_ID, 'Accept': 'application/json' },
       cache: 'no-store',
     });
@@ -188,7 +229,7 @@
     const text = await r.text();
     const headers = {};
     r.headers.forEach((v, k) => { headers[k] = v; });
-    const data = { card, mode: 'live', ms, status: r.status, statusText: r.statusText, headers, text };
+    const data = { card, doc: d, mode: 'live', ms, status: r.status, statusText: r.statusText, headers, text };
     try { data.body = JSON.parse(text); } catch { /* not JSON */ }
     data.error = parseXroadError(r, text);
     if (!data.error && !r.ok) data.error = { type: `HTTP ${r.status}`, message: r.status >= 502 ? T('ss-mtc is not reachable from the portal.') : text.slice(0, 300) };
@@ -215,19 +256,22 @@
   function failStep(err) {
     const t = (err.type || '') + ' ' + (err.message || '');
     if (/^HTTP 50[234]/.test(err.type)) return 0;
+    if (/unknown_host|UnknownHost|network_error|NetworkError|service_failed|ServiceFailed/i.test(t)) return 4; // ss-moj could not reach DNRN
     if (/ServerProxy|AccessDenied|access/i.test(t)) return 3;        // refused by ss-moj
     if (/ServiceFailed|NetworkError|dnrn|connect/i.test(t)) return 4; // ss-moj could not reach DNRN
     return 1;                                                          // refused by ss-mtc
   }
-  function hintFor(err) {
+  function hintFor(err, service = doc) {
+    const v = { service, file: DOCS[service].openapi };
     const t = `${err.type} ${err.message}`;
-    const h = (short, long) => ({ short: T(short), long: T(long || short) });
+    const h = (short, long) => ({ short: T(short, v), long: T(long || short, v) });
     if (/global_conf|GlobalConf|global configuration|not initiali[sz]ed|NoConfiguration/i.test(t)) return h('ss-mtc has no valid global configuration yet (guide section 3).', 'The consumer Security Server ss-mtc is not configured yet, or cannot download the global configuration from the Central Server. Complete guide section 3 for ss-mtc and make sure its token is logged in.');
-    if (/access/i.test(t)) return h('DNTT has no access right to IdentityCard (guide 6.4).', 'On ss-moj, open DNRN → Service clients and grant TEST:GOV:4321:DNTT access to IdentityCard (guide 6.4).');
-    if (/connection type|https|SslAuthentication/i.test(t)) return h('DNTT must use connection type HTTP (guide 6.3).', 'On ss-mtc, open DNTT → Internal servers and set Connection type to HTTP (guide 6.3).');
-    if (/UnknownService|service.*not found|ServiceNotFound|disabled/i.test(t)) return h('IdentityCard is not published or not enabled on ss-moj (guide 6.2).', 'On ss-moj, add the OpenAPI description http://dnrn:8080/openapi.yaml to DNRN with service code IdentityCard and enable it (guide 6.2).');
-    if (/client|member|subsystem|registered|UnknownMember/i.test(t)) return h('DNTT or DNRN is not registered yet (guide 6.1 and 7.3).', 'Add and register DNRN on ss-moj (6.1) and DNTT on ss-mtc (6.3); wait until both are REGISTERED.');
-    if (/ServiceFailed|NetworkError|connect/i.test(t)) return h('ss-moj cannot reach DNRN.', 'ss-moj could not connect to http://dnrn:8080. Check that the dnrn container is running: docker compose up -d dnrn.');
+    if (/access/i.test(t)) return h('DNTT has no access right to {service} (guide 5.2).', 'On ss-moj, open DNRN → Service clients and grant TEST:GOV:4321:DNTT access to {service} (guide 5.2).');
+    if (/connection type|https|SslAuthentication/i.test(t)) return h('DNTT must use connection type HTTP (guide 5.1).', 'On ss-mtc, open DNTT → Internal servers and set Connection type to HTTP (guide 5.1).');
+    if (/UnknownService|service.*not found|ServiceNotFound|disabled/i.test(t)) return h('{service} is not published or not enabled on ss-moj (guide 4.2).', 'On ss-moj, add the OpenAPI description http://dnrn-app:8080/openapi/{file} to DNRN with service code {service} and enable it (guide 4.2).');
+    if (/unknown_host|UnknownHost/i.test(t)) return h('ss-moj cannot find the DNRN app (guide 4.2).', 'The service URL of {service} on ss-moj must be http://dnrn-app:8080/api, and the dnrn-app container must be running (guide 4.2).');
+    if (/client|member|subsystem|registered|UnknownMember/i.test(t)) return h('DNTT or DNRN is not registered yet (guide 4.1 and 5.1).', 'Add and register DNRN on ss-moj (4.1) and DNTT on ss-mtc (5.1); wait until both are REGISTERED.');
+    if (/ServiceFailed|NetworkError|connect/i.test(t)) return h('ss-moj cannot reach DNRN.', 'ss-moj could not connect to http://dnrn-app:8080. Check that the dnrn-app container is running: docker compose up -d dnrn-app.');
     if (/^HTTP 50[234]/.test(err.type)) return h('ss-mtc is not reachable.', 'The consumer Security Server ss-mtc did not answer. It needs 2–4 minutes after a restart.');
     return h(err.type, 'See the error detail above and the Security Server logs: docker logs ss-mtc / docker logs ss-moj.');
   }
@@ -247,31 +291,53 @@
   }
   const wait = ms => new Promise(res => setTimeout(res, reduced ? Math.min(ms, 120) : ms));
 
-  async function animate(data) {
+  function placePacket(s, from, to) {
+    packet.className = 'packet' + (s.kind === 'res' ? ' response' : '') + (s.signed ? ' signed' : '');
+    packet.style.transition = 'none';
+    packet.style.left = POS[from] + '%';
+    packet.style.opacity = '1';
+    if (to == null) return;
+    void packet.offsetWidth; // restart the transition
+    packet.style.transition = '';
+    packet.style.left = POS[to] + '%';
+  }
+
+  // Plays one step. The answer step first holds at DNRN while the register
+  // checks the document (the DNRN live view shows the rules meanwhile).
+  async function playStep(i) {
+    const s = STEPS[i];
+    items.forEach((li, j) => li.classList.toggle('current', j === i));
+    select(i, true);
+    setCaption(i);
+    if (s.hold) {
+      nodes.forEach((n, j) => n.classList.toggle('active', j === s.move[0]));
+      placePacket(s, s.move[0]);
+      await wait(s.hold);
+    }
+    nodes.forEach((n, j) => n.classList.toggle('active', j === s.node || j === s.at));
+    if (s.move) placePacket(s, s.move[0], s.move[1]);
+    else placePacket(s, s.at);
+    await wait(s.move ? TIMING.move : TIMING.hold);
+  }
+
+  function endStep(i, failed) {
+    const li = items[i];
+    li.classList.remove('current');
+    li.classList.add(failed ? 'error' : 'done');
+    li.querySelector('button').disabled = false;
+  }
+
+  // Step 1 plays while the request is on its way; then the answer says how
+  // far the exchange got.
+  async function animate(answer) {
+    const [, data] = await Promise.all([playStep(0), answer]);
+    run = data;
     const last = data.fatal ? 0 : (data.failAt != null ? data.failAt : STEPS.length - 1);
-    for (let i = 0; i <= last; i++) {
-      const s = STEPS[i];
-      items.forEach((li, j) => li.classList.toggle('current', j === i));
-      nodes.forEach((n, j) => n.classList.toggle('active', j === s.node || j === s.at));
-      packet.className = 'packet' + (s.kind === 'res' ? ' response' : '') + (s.signed ? ' signed' : '');
-      if (s.move) {
-        packet.style.transition = 'none';
-        packet.style.left = POS[s.move[0]] + '%';
-        packet.style.opacity = '1';
-        void packet.offsetWidth;
-        packet.style.transition = '';
-        packet.style.left = POS[s.move[1]] + '%';
-      } else {
-        packet.style.left = POS[s.at] + '%';
-        packet.style.opacity = '1';
-      }
-      select(i, true);
-      setCaption(i);
-      await wait(s.move ? 1000 : 850);
-      const li = items[i];
-      li.classList.remove('current');
-      li.classList.add(i === last && (data.error || data.fatal) ? 'error' : 'done');
-      li.querySelector('button').disabled = false;
+    const failed = !!(data.error || data.fatal);
+    endStep(0, failed && last === 0);
+    for (let i = 1; i <= last; i++) {
+      await playStep(i);
+      endStep(i, failed && i === last);
     }
     nodes.forEach(n => n.classList.remove('active'));
     packet.style.opacity = '0';
@@ -297,9 +363,9 @@
   function block(label, tag, content) {
     return `<div class="msg-label"><span>${escapeHtml(T(label))}</span>${tag || ''}</div><pre><code>${content}</code></pre>`;
   }
-  let id = '';
+  let id = '', svc = '';
   function checks(list) {
-    return `<ul class="checks">${list.map(t => `<li>${icon('check')}<span>${T(t, { id })}</span></li>`).join('')}</ul>`;
+    return `<ul class="checks">${list.map(t => `<li>${icon('check')}<span>${T(t, { id, service: svc })}</span></li>`).join('')}</ul>`;
   }
 
   function renderStep(i, d) {
@@ -308,12 +374,13 @@
     const dataTag = isSim ? SIM_TAG : LIVE_TAG;
     const card = escapeHtml(d.card || '');
     id = escapeHtml(d.xroadId || 'TEST-…');
+    svc = escapeHtml(d.doc || doc);
     const failedHere = d.failAt === i && d.error;
     let html = `<h3>${i + 1}. ${escapeHtml(s.title)}</h3><div class="where">${escapeHtml(s.where)}</div>`;
 
     if (d.fatal) return html + `<p>${escapeHtml(d.fatal)}</p>`;
     if (failedHere) {
-      const h = hintFor(d.error);
+      const h = hintFor(d.error, d.doc || doc);
       html += `<p><strong style="color:var(--bad)">${T('The exchange stopped here.')}</strong> ${escapeHtml(h.long)}</p>`;
       html += block('X-Road error returned to DNTT', d.mode === 'live' ? LIVE_TAG : '', hlHttp(httpResponse(d)));
       return html;
@@ -322,7 +389,7 @@
     switch (s.key) {
       case 'send':
         html += `<p>${T("The DNTT system makes a plain REST call to <strong>its own</strong> Security Server. It needs no certificates and doesn't know where DNRN is: it only names the service and identifies itself.")}</p>`;
-        html += block('HTTP request DNTT → ss-mtc', d.mode === 'live' ? LIVE_TAG : SIM_TAG, hlHttp(requestText(d.card, 'ss-mtc:8080')));
+        html += block('HTTP request DNTT → ss-mtc', d.mode === 'live' ? LIVE_TAG : SIM_TAG, hlHttp(requestText(d, 'ss-mtc:8080')));
         break;
       case 'sign':
         html += `<p>${T('ss-mtc turns the call into a signed X-Road message before anything leaves the ministry.')}</p>`;
@@ -337,10 +404,10 @@
         html += block('X-Road message', SCHEMA_TAG, hlPlain(
 `X-Road message · REST protocol r1
 ├─ client    TEST/GOV/4321/DNTT
-├─ service   TEST/GOV/1234/DNRN/IdentityCard
+├─ service   ${serviceOf(d.doc || doc)}
 ├─ id        ${d.xroadId || 'TEST-…'}
 ├─ userId    ${USER_ID}
-├─ request   GET /v1/identity-cards/${d.card}/validity
+├─ request   GET ${DOCS[d.doc || doc].path(d.card || '')}
 └─ signature TEST:GOV:4321 · signing certificate (Test CA) · OCSP: good`));
         break;
       case 'transport':
@@ -365,7 +432,7 @@ POST https://ss-moj:5500/
         html += checks([
           'Signature is valid and belongs to member <code>TEST:GOV:4321</code>',
           'Signing certificate is valid (OCSP status good)',
-          'Access right: <code>TEST:GOV:4321:DNTT</code> may call <code>IdentityCard</code> of DNRN',
+          'Access right: <code>TEST:GOV:4321:DNTT</code> may call <code>{service}</code> of DNRN',
           'Request written to the ss-moj message log',
           'ss-moj also uses its local copy of the global configuration: the Central Server is not contacted',
         ]);
@@ -383,8 +450,8 @@ POST https://ss-moj:5500/
         break;
       }
       case 'answer':
-        html += `<p>${T('DNRN checks the number and returns only what DNTT needs: whether the card is valid, and its expiry. No name, address or photo leaves the register.')}</p>`;
-        html += checks(['Format and check digit', 'Lookup in the identity card register', 'Expiry date and cancellation status']);
+        html += `<p>${T('DNRN checks the number and returns only what DNTT needs: whether the document is valid, and until when. No name, address or photo leaves the register.')}</p>`;
+        html += checks(DOCS[d.doc || doc].rules);
         html += block('JSON response from DNRN', dataTag, hlJson(d.body ? JSON.stringify(d.body, null, 2) : (d.text || '')));
         break;
       case 'sign-res':
@@ -578,7 +645,7 @@ POST https://ss-moj:5500/
             if (e) state[s.key] = { rec: e };
           } else {
             const recs = await readOpmon(s.code, s.server, from, Math.min(to + attempt * 2, Math.floor(Date.now() / 1000)));
-            const rec = recs.find(x => x.messageId === d.xroadId && x.serviceCode === 'IdentityCard');
+            const rec = recs.find(x => x.messageId === d.xroadId && x.serviceCode === d.doc);
             if (rec) state[s.key] = { rec };
           }
         } catch (e) {
@@ -597,18 +664,18 @@ POST https://ss-moj:5500/
   function showResult(d) {
     let cls, ic, title, text;
     if (d.fatal || d.error) {
-      const h = d.error ? hintFor(d.error) : { long: d.fatal };
+      const h = d.error ? hintFor(d.error, d.doc || doc) : { long: d.fatal };
       cls = 'error'; ic = 'alert';
       title = T('Exchange stopped by X-Road');
       text = `${escapeHtml(h.long)}${d.error ? ` <code>${escapeHtml(d.error.type)}</code>` : ''}`;
     } else if (d.body && d.body.valid) {
       cls = 'valid'; ic = 'check';
-      title = T('Identity card is VALID');
-      text = escapeHtml(T('{desc} Expires {date}. DNTT can proceed with the driver\'s license application.', { desc: T(d.body.statusDescription), date: d.body.expiryDate || '—' }));
+      title = T('{doc} is VALID', { doc: T(DOCS[d.doc].label) });
+      text = escapeHtml(T('{desc} Valid until {date}. DNTT can proceed with the driver\'s license application.', { desc: T(d.body.statusDescription), date: d.body.expiryDate || d.body.validUntil || '—' }));
     } else {
       cls = 'invalid'; ic = 'x';
       const st = d.body ? d.body.status : 'UNKNOWN';
-      title = T('Identity card is NOT valid · {status}', { status: escapeHtml(T(st)) });
+      title = T('{doc} is NOT valid · {status}', { doc: T(DOCS[d.doc].label), status: escapeHtml(T(st)) });
       text = `${escapeHtml(d.body ? T(d.body.statusDescription) : '')}${d.body && d.body.reason ? ' ' + escapeHtml(T('Reason: {reason}.', { reason: T(d.body.reason) })) : ''} ${T('DNTT must not accept this document.')}`;
     }
     result.className = `result show ${cls}`;

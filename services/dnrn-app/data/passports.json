@@ -1,0 +1,11 @@
+{
+  "_comment": "Fictional test data for the X-Road workshop. Passport numbers are one letter and 7 digits (P ordinary, D diplomatic, S service). No real persons or documents.",
+  "records": [
+    { "passportNumber": "P1000017", "passportType": "ORDINARY", "expiryDate": "2031-04-30" },
+    { "passportNumber": "P1000025", "passportType": "ORDINARY", "expiryDate": "2029-09-12" },
+    { "passportNumber": "P1000033", "passportType": "ORDINARY", "expiryDate": "2026-01-15" },
+    { "passportNumber": "P1000041", "passportType": "ORDINARY", "expiryDate": "2030-02-28", "cancelled": true, "reason": "Reported stolen" },
+    { "passportNumber": "D2000018", "passportType": "DIPLOMATIC", "expiryDate": "2028-07-01" }
+  ],
+  "extraSamples": ["P9999999", "12345678"]
+}

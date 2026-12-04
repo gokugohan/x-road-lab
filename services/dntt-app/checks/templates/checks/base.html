@@ -1,0 +1,33 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DNTT · {% block title %}{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'checks/console.css' %}">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">DNTT</div>
+      <div>
+        <div class="brand-name">DNTT</div>
+        <div class="brand-sub">Land Transport</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <a href="{% url 'validate' %}" class="{% if nav == 'validate' %}active{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2.5"/><path d="M14 10h4M14 14h3"/></svg><span>Validate a document</span></a>
+      <a href="{% url 'history' %}" class="{% if nav == 'history' %}active{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span>History</span></a>
+      <a href="{% url 'api' %}" class="{% if nav == 'api' %}active{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg><span>API</span></a>
+      <a href="{{ dnrn_url }}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3h7v7M21 3l-9 9"/><path d="M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></svg><span>DNRN app</span></a>
+    </nav>
+  </aside>
+  <div class="main">
+    <header class="topbar"><h1>{% block heading %}{% endblock %}</h1></header>
+    <main class="content">{% block content %}{% endblock %}</main>
+  </div>
+</div>
+<script src="{% static 'checks/app.js' %}"></script>
+</body>
+</html>

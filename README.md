@@ -1,6 +1,6 @@
 # X-Road 7 Workshop Environment
 
-A local X-Road 7 test environment for the workshop, run with Docker Compose. It contains a Central Server, a test CA, two Security Servers and an example information system that provides test SOAP services.
+A local X-Road 7 test environment for the workshop, run with Docker Compose. It contains a Central Server, a test CA, two Security Servers and two information systems that exchange data through them: the DNTT app (service consumer) and the DNRN app (service provider).
 
 The setup follows the NIIS Knowledge Base article [How to Set Up a Local Test Environment Using Docker Compose](https://nordic-institute.atlassian.net/wiki/spaces/XRDKB/pages/281739671/How+to+Set+Up+a+Local+Test+Environment+Using+Docker+Compose) and adds pre-made configuration files, helper scripts and example requests.
 
@@ -23,15 +23,17 @@ The environment consists of the following containers, all attached to the bridge
 2. `ca`: test CA with an OCSP responder, a TSA and an ACME server (`ghcr.io/nordic-institute/xrddev-testca:latest`).
 3. `ss-moj`: Security Server for the management services provider and the service provider (`niis/xroad-security-server-sidecar:7.8.3`).
 4. `ss-mtc`: Security Server for the service consumer (`niis/xroad-security-server-sidecar:7.8.3`).
-5. `is`: example information system that provides the test SOAP services (`niis/example-adapter:latest`). `ss-moj` reaches it at `http://is:8080/example-adapter/Endpoint`; from the host it listens on port `3080`.
-6. `dnrn`: DNRN identity card register (mock), the provider information system of the identity card validation scenario (`python:3.13.1-alpine`, source in `services/dnrn`). `ss-moj` reaches it at `http://dnrn:8080`.
-7. `portal`: workshop portal (`nginx:1.27-alpine`) with the landing page, live server status and the documentation, at <http://localhost:8000>.
+5. `dnrn-app`: DNRN app (Node.js, fictional data), the service provider information system on `ss-moj`. It offers the services `IdentityCard`, `Passport` and `CriminalRecord` (source in [`services/dnrn-app`](services/dnrn-app/README.md)). `ss-moj` reaches its API at `http://dnrn-app:8080`; its landing page, with a live view of the requests it receives, is at <http://localhost:8200>.
+6. `dntt-app`: DNTT app (Django REST framework), the service consumer information system on `ss-mtc`. It validates identity cards, passports and criminal record certificates with DNRN through `ss-mtc` and shows each exchange live (source in [`services/dntt-app`](services/dntt-app/README.md)), at <http://localhost:8100>.
+7. `portal`: workshop portal (`nginx:1.27-alpine`) at <http://localhost:8000>: the landing page with links to both apps, a live demo where the browser plays the DNTT system for all three documents, live server status and the documentation.
+
+The NIIS example information system `is` (test SOAP services such as `getRandom`) is commented out in [`compose.yaml`](compose.yaml) and not deployed. To use it, uncomment it and follow the [appendix of the Configuration Guide](docs/configuration-guide.md#appendix-example-information-system-optional).
 
 Configuration and data are stored in named volumes, so you can recreate the containers without losing their state. See [Volumes and Resetting](#volumes-and-resetting).
 
 ![Workshop environment: Central Server, trust services, Security Servers ss-moj and ss-mtc, the example information system and the external REST API](docs/workshop-environment.svg)
 
-The diagram is drawn with the X-Road draw.io library. Its source is [`docs/workshop-environment.drawio`](docs/workshop-environment.drawio).
+The diagram is drawn with the X-Road draw.io library. Its source is [`docs/workshop-environment.drawio`](docs/workshop-environment.drawio). It still shows the example information system `is` in place of the DNTT and DNRN apps.
 
 ## Run the Containers
 
@@ -66,27 +68,32 @@ The workshop builds the following X-Road instance `TEST`. Member classes are `CO
 | --- | --- | --- | --- | --- |
 | Ministry of Justice | `TEST:GOV:1234` | – | Security Server owner | `ss-moj` |
 | Ministry of Justice | `TEST:GOV:1234` | Management (`TEST:GOV:1234:MANAGEMENT`) | Management services provider | `ss-moj` |
-| Ministry of Justice | `TEST:GOV:1234` | Test Service (`TEST:GOV:1234:TestService`) | Service provider | `ss-moj` |
-| Ministry of Justice | `TEST:GOV:1234` | DNRN (`TEST:GOV:1234:DNRN`) | Provider of the `IdentityCard` service | `ss-moj` |
+| Ministry of Justice | `TEST:GOV:1234` | DNRN (`TEST:GOV:1234:DNRN`) | Provider of the `IdentityCard`, `Passport` and `CriminalRecord` services | `ss-moj` |
 | Ministry of Transport and Communications | `TEST:GOV:4321` | – | Security Server owner | `ss-mtc` |
-| Ministry of Transport and Communications | `TEST:GOV:4321` | Test Client (`TEST:GOV:4321:TestClient`) | Service consumer | `ss-mtc` |
 | Ministry of Transport and Communications | `TEST:GOV:4321` | DNTT (`TEST:GOV:4321:DNTT`) | Consumer of `IdentityCard` | `ss-mtc` |
 
-DNTT validates identity cards with DNRN over X-Road; see [6. Scenario: Identity Card Validation](docs/configuration-guide.md#6-scenario-identity-card-validation) and the live demo in the portal.
+`DNRN` provides the following REST services. `DNTT` has access to `IdentityCard` only.
 
-`TestService` provides the following services. `TestClient` has access rights to all of them.
-
-| Service | Version | Type | Service URL |
+| Service | Type | OpenAPI description | Service URL |
 | --- | --- | --- | --- |
-| `getRandom` | `v1` | SOAP (WSDL) | `http://is:8080/example-adapter/Endpoint` |
-| `helloService` | `v1` | SOAP (WSDL) | `http://is:8080/example-adapter/Endpoint` |
-| `listPeople` | `v1` | SOAP (WSDL) | `http://is:8080/example-adapter/Endpoint` |
-| `personDetails` | `v1` | SOAP (WSDL) | `http://is:8080/example-adapter/Endpoint` |
-| `XRoadStatistics` | – | REST (OpenAPI 3) | `https://api.stats.x-road.global/v1` |
+| `IdentityCard` | REST (OpenAPI 3) | `http://dnrn-app:8080/openapi/identity-card.yaml` | `http://dnrn-app:8080/api` |
+| `Passport` | REST (OpenAPI 3) | `http://dnrn-app:8080/openapi/passport.yaml` | `http://dnrn-app:8080/api` |
+| `CriminalRecord` | REST (OpenAPI 3) | `http://dnrn-app:8080/openapi/criminal-record.yaml` | `http://dnrn-app:8080/api` |
 
-Add the SOAP services with the WSDL address `http://is:8080/example-adapter/Endpoint?wsdl`.
+The connection type of `DNTT` is HTTP.
 
-The connection type of `TestClient` is HTTP.
+## The Two Applications
+
+| Application | Address | Role | Pages |
+| --- | --- | --- | --- |
+| DNTT app | <http://localhost:8100> | Service consumer. An officer validates an identity card, passport or criminal record certificate; the app sends the request through `ss-mtc`. | **Validate** (live view of the exchange, payload of each step), **History**, **API** (endpoints and source code) |
+| DNRN app | <http://localhost:8200> | Service provider. Answers through `ss-moj` from its register of fictional documents. | **Live** (requests as they are received, processed and returned, in step with the DNTT app), **API** (endpoints and source code), **Test data** |
+
+Open both side by side and validate a document in the DNTT app: the DNTT app shows the message travel through `ss-mtc` and `ss-moj`, with the times each server recorded, and the DNRN app shows the same request arrive, get checked and be answered. The **Live demo** of the portal (<http://localhost:8000/#demo>) plays the DNTT system in the browser and works the same way.
+
+The three screens follow one timeline, so the packet reaches DNRN on all of them at the same moment. The sender adds the header `X-DNTT-Sent-At` (the DNTT app, or nginx for the portal), which X-Road passes through unchanged, and the DNRN app uses it to know how long the request took to arrive.
+
+Each app lists its endpoints at `GET /api/v1/`, and its **API** page shows its source code. See [6. Run the Scenario](docs/configuration-guide.md#6-run-the-scenario).
 
 ## Configuration
 
@@ -107,6 +114,8 @@ The user interfaces are available at:
 | Component | Address | Credentials |
 | --- | --- | --- |
 | Workshop portal and docs | <http://localhost:8000> | – |
+| DNTT application (consumer) | <http://localhost:8100> | – |
+| DNRN register landing page (provider) | <http://localhost:8200> | – |
 | Central Server | <https://localhost:4000> | `xrd` / `secret` |
 | Security Server `ss-moj` | <https://localhost:1000> | `xrd` / `secret` |
 | Security Server `ss-mtc` | <https://localhost:2000> | `xrd` / `secret` |
@@ -190,7 +199,7 @@ The consumer ports of the Security Servers are:
 | `ss-moj` | `8080` / `1080` | `8443` / `1443` |
 | `ss-mtc` | `8080` / `2080` | `8443` / `2443` |
 
-The connection type of the client subsystem decides which port to use. `TestClient` uses HTTP, so send its requests to `http://ss-mtc:8080` inside `xroad-mtc-network` or `http://localhost:2080` from the host.
+The connection type of the client subsystem decides which port to use. `DNTT` uses HTTP, so send its requests to `http://ss-mtc:8080` inside `xroad-mtc-network` or `http://localhost:2080` from the host.
 
 ### Sending Requests
 
@@ -199,18 +208,32 @@ The connection type of the client subsystem decides which port to use. `TestClie
 JSON and XML responses are pretty-printed by [`scripts/format-response.py`](scripts/format-response.py), which runs in a `python:3.13.1-alpine` container, so Python doesn't need to be installed on the host: the script only needs bash and Docker. Response headers printed with `-i` and other content types, such as YAML, are shown unchanged. To print the response exactly as received, pass `--raw` as the first argument:
 
 ```bash
-scripts/send-request.sh --raw -d @requests/getRandom.xml --header "Content-Type: text/xml" -X POST http://ss-mtc:8080
+scripts/send-request.sh --raw -H 'X-Road-Client: TEST/GOV/4321/DNTT' 'http://ss-mtc:8080/r1/TEST/GOV/1234/DNRN/IdentityCard/v1/identity-cards/1002345674/validity'
 ```
 
 The first request downloads the curl and Python images, so it takes longer than the following ones.
 
-The current directory is mounted as the working directory, so `-d @file.xml` works for files under it but not for paths such as `../file.xml`.
+Validate an identity card as DNTT:
 
 ```bash
-scripts/send-request.sh -d @requests/getRandom.xml --header "Content-Type: text/xml" -X POST http://ss-mtc:8080
+scripts/send-request.sh -i -H 'X-Road-Client: TEST/GOV/4321/DNTT' 'http://ss-mtc:8080/r1/TEST/GOV/1234/DNRN/IdentityCard/v1/identity-cards/1002345674/validity'
 ```
 
-`requests/` contains these example requests from `TestClient` to `TestService`:
+Ask for a passport. `ss-moj` refuses it with `access_denied` until DNTT has access to `Passport`:
+
+```bash
+scripts/send-request.sh -i -H 'X-Road-Client: TEST/GOV/4321/DNTT' 'http://ss-mtc:8080/r1/TEST/GOV/1234/DNRN/Passport/v1/passports/P1000017/validity'
+```
+
+From the host, without the script, send the identity card request to port `2080`:
+
+```bash
+curl -H 'X-Road-Client: TEST/GOV/4321/DNTT' 'http://localhost:2080/r1/TEST/GOV/1234/DNRN/IdentityCard/v1/identity-cards/1002345674/validity'
+```
+
+The current directory is mounted as the working directory, so `-d @file.xml` works for files under it but not for paths such as `../file.xml`.
+
+`requests/` contains SOAP example requests for the optional example information system `is` (see the [appendix of the Configuration Guide](docs/configuration-guide.md#appendix-example-information-system-optional)), from `TestClient` to `TestService`:
 
 * `getRandom.xml`: calls `getRandom`.
 * `helloService.xml`: calls `helloService`.
@@ -220,7 +243,7 @@ scripts/send-request.sh -d @requests/getRandom.xml --header "Content-Type: text/
 
 Add your own services to a provider subsystem on `ss-moj` and use `ss-mtc` as the consumer. Before calling a service, check the connection type of the client subsystem, because a wrong connection type causes an error.
 
-To test your own information system, add it as a service in `docker compose` attached to `xroad-mtc-network`, like `is` in [`compose.yaml`](compose.yaml). Security Servers can then reach it by its container name.
+To test your own information system, add it as a service in `docker compose` attached to `xroad-mtc-network`, like `dnrn-app` in [`compose.yaml`](compose.yaml). Security Servers can then reach it by its container name. To add a service to the DNRN app itself, see [Adding a Service](services/dnrn-app/README.md#adding-a-service).
 
 ## Volumes and Resetting
 

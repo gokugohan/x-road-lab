@@ -1,0 +1,19 @@
+{
+  "name": "dnrn-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DNRN register services (mock) for the X-Road workshop: identity card, passport and criminal record certificate validation.",
+  "main": "src/server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,48 @@
+openapi: 3.0.3
+info:
+  title: DNRN Identity Card Validation
+  version: "1.0"
+  description: >
+    Validates identity card (Bilhete de Identidade) numbers against the DNRN
+    register. Returns only the validity of the card, never personal data.
+    Workshop mock with fictional test data.
+servers:
+  - url: http://dnrn-app:8080/api
+paths:
+  /v1/identity-cards/{cardNumber}/validity:
+    get:
+      operationId: getIdentityCardValidity
+      summary: Check whether an identity card number is valid
+      parameters:
+        - name: cardNumber
+          in: path
+          required: true
+          description: Identity card number, 10 digits including a check digit.
+          schema:
+            type: string
+            example: "1002345674"
+      responses:
+        "200":
+          description: Validation result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationResult"
+components:
+  schemas:
+    ValidationResult:
+      type: object
+      required: [cardNumber, valid, status, checkedAt]
+      properties:
+        cardNumber: { type: string }
+        documentType: { type: string, example: BILHETE_DE_IDENTIDADE }
+        valid: { type: boolean }
+        status:
+          type: string
+          enum: [VALID, EXPIRED, CANCELLED, NOT_FOUND, INVALID_NUMBER]
+        statusDescription: { type: string }
+        reason: { type: string, nullable: true }
+        expiryDate: { type: string, format: date, nullable: true }
+        issuer: { type: string }
+        checkedAt: { type: string, format: date-time }
+        transactionId: { type: string }

@@ -87,28 +87,58 @@ services:
       - central-service
       - ca
 
-  is:
-    image: niis/example-adapter:latest
+  # The workshop uses its own information systems, dntt-app and dnrn-app,
+  # below. The NIIS example adapter with the test SOAP services (getRandom,
+  # helloService, ...) is not deployed. To use it, uncomment this service.
+  #
+  # is:
+  #   image: niis/example-adapter:latest
+  #   restart: unless-stopped
+  #   container_name: is
+  #   ports:
+  #     - "127.0.0.1:3080:8080"
+  #   networks:
+  #     - xroad-network
+
+  dnrn-app:
+    # DNRN information system (Node.js, fictional data), the service
+    # provider. Offers IdentityCard, Passport and CriminalRecord. The REST
+    # API (port 8080) is reached by ss-moj at http://dnrn-app:8080 and is not
+    # published on the host; only the landing page (port 8081) is, at
+    # http://localhost:8200. Source in services/dnrn-app.
+    build: ./services/dnrn-app
+    image: xroad-workshop/dnrn-app:1.0
+    container_name: dnrn-app
     restart: unless-stopped
-    container_name: is
+    read_only: true
     ports:
-      - "127.0.0.1:3080:8080"
+      - "127.0.0.1:8200:8081"
     networks:
       - xroad-network
 
-  dnrn:
-    # DNRN identity card register (mock), the provider information system
-    # of the identity card validation scenario. Reached by ss-moj at
-    # http://dnrn:8080; not published on the host.
-    image: python:3.13.1-alpine
-    container_name: dnrn
+  dntt-app:
+    # DNTT information system (Django REST framework), the service consumer.
+    # Validates identity cards with DNRN through its Security Server ss-mtc.
+    # Landing page and REST API at http://localhost:8100. Source in
+    # services/dntt-app.
+    build: ./services/dntt-app
+    image: xroad-workshop/dntt-app:1.0
+    container_name: dntt-app
     restart: unless-stopped
-    command: ["python", "-I", "/app/app.py"]
-    user: "65534:65534"
+    ports:
+      - "127.0.0.1:8100:8000"
+    environment:
+      XROAD_SECURITY_SERVER: http://ss-mtc:8080
+      XROAD_CLIENT: TEST/GOV/4321/DNTT
+      XROAD_PROVIDER: TEST/GOV/1234/DNRN
+      DNRN_LANDING_URL: http://localhost:8200
+      DNRN_DEBUG_URL: http://dnrn-app:8080/debug/requests
     volumes:
-      - ./services/dnrn:/app:ro
+      - dntt-data-volume:/data
     networks:
       - xroad-network
+    depends_on:
+      - ss-mtc
 
   portal:
     image: nginx:1.27-alpine
@@ -142,6 +172,8 @@ volumes:
     name: ss-mtc-conf-data
   ss-mtc-archive-volume:
     name: ss-mtc-archive-data
+  dntt-data-volume:
+    name: dntt-data
 
 networks:
   xroad-network:

@@ -1,0 +1,137 @@
+from pathlib import Path
+
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.views.decorators.http import require_http_methods
+from rest_framework import mixins, status, viewsets
+from rest_framework.decorators import action, api_view
+from rest_framework.response import Response
+
+from . import trace as trace_mod
+from .documents import DEFAULT_TYPE, DOCUMENTS
+from .endpoints import ENDPOINTS
+from .forms import DocumentForm
+from .hints import fix_for
+from .models import DocumentCheck
+from .serializers import DocumentCheckRequestSerializer, DocumentCheckSerializer
+from .xroad import service_id, validate_document
+
+
+# Source code shown on the API page. Only these files are read.
+APP_DIR = Path(__file__).resolve().parent
+SOURCES = [
+    ("xroad.py", "X-Road client: the request DNTT sends to ss-mtc"),
+    ("views.py", "REST API and pages (Django REST framework)"),
+    ("serializers.py", "Request and response JSON of the API"),
+    ("documents.py", "Document types and their X-Road services"),
+    ("trace.py", "Reads the records of ss-mtc, ss-moj and DNRN"),
+    ("urls.py", "URL routes"),
+]
+
+
+def _sources():
+    return [{"file": f"checks/{name}", "summary": summary,
+             "lines": (APP_DIR / name).read_text(encoding="utf-8").splitlines()}
+            for name, summary in SOURCES]
+
+
+def _documents():
+    """Document types for the page: labels, test numbers and X-Road service."""
+    return {key: {**doc, "service": service_id(key)} for key, doc in DOCUMENTS.items()}
+
+
+@require_http_methods(["GET", "POST"])
+def validate(request):
+    """Validate page: the form and the result of the last check."""
+    if request.method == "POST":
+        form = DocumentForm(request.POST)
+        if form.is_valid():
+            check = validate_document(form.cleaned_data["document_type"], form.cleaned_data["document_number"])
+            # Post/redirect/get, so a page reload does not send the request again.
+            return redirect(f"{reverse('validate')}?check={check.pk}")
+    else:
+        form = DocumentForm()
+
+    check = None
+    if request.GET.get("check", "").isdigit():
+        check = get_object_or_404(DocumentCheck, pk=int(request.GET["check"]))
+
+    if form.is_bound:
+        doc_type = form.data.get("document_type") if form.data.get("document_type") in DOCUMENTS else DEFAULT_TYPE
+        number = form.data.get("document_number", "")
+    elif check:
+        doc_type, number = check.document_type, check.document_number
+    else:
+        doc_type = request.GET.get("type") if request.GET.get("type") in DOCUMENTS else DEFAULT_TYPE
+        number = ""
+
+    return render(request, "checks/validate.html", {
+        "form": form,
+        "check": check,
+        "check_data": DocumentCheckSerializer(check).data if check else None,
+        "fix": fix_for(check) if check else None,
+        "documents": _documents(),
+        "doc_type": doc_type,
+        "doc": DOCUMENTS[doc_type],
+        "number": number,
+    })
+
+
+def history(request):
+    return render(request, "checks/history.html", {"history": DocumentCheck.objects.all()[:50]})
+
+
+def api_page(request):
+    return render(request, "checks/api.html", {
+        "base_url": request.build_absolute_uri("/api/v1/"),
+        "origin": request.build_absolute_uri("/").rstrip("/"),
+        "endpoints": ENDPOINTS,
+        "sources": _sources(),
+    })
+
+
+@api_view(["GET"])
+def api_index(request):
+    """List of the DNTT API endpoints."""
+    origin = request.build_absolute_uri("/").rstrip("/")
+    return Response({
+        "app": "DNTT document validation",
+        "baseUrl": origin + "/api/v1/",
+        "documentTypes": {key: service_id(key) for key in DOCUMENTS},
+        "endpoints": [{**e, "url": origin + e["path"]} for e in ENDPOINTS],
+    })
+
+
+def health(request):
+    return JsonResponse({"status": "UP"})
+
+
+class DocumentCheckViewSet(mixins.CreateModelMixin, mixins.ListModelMixin,
+                           mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    """Document checks made by DNTT with DNRN over X-Road.
+
+    POST {"documentType": "PASSPORT", "documentNumber": "P1000017"} validates
+    a document now and stores the result. GET lists earlier checks, newest first.
+    """
+
+    queryset = DocumentCheck.objects.all()
+    serializer_class = DocumentCheckSerializer
+
+    def get_serializer_class(self):
+        if self.action == "create":
+            return DocumentCheckRequestSerializer
+        return DocumentCheckSerializer
+
+    def create(self, request, *args, **kwargs):
+        req = DocumentCheckRequestSerializer(data=request.data)
+        req.is_valid(raise_exception=True)
+        check = validate_document(req.validated_data["documentType"], req.validated_data["documentNumber"])
+        code = status.HTTP_502_BAD_GATEWAY if check.is_exchange_error else status.HTTP_201_CREATED
+        return Response(DocumentCheckSerializer(check).data, status=code)
+
+    @action(detail=True, methods=["get"])
+    def trace(self, request, pk=None):
+        """What ss-mtc, ss-moj and DNRN recorded about this check. Records
+        arrive a few seconds after the exchange: ask again until complete."""
+        return Response(trace_mod.collect(self.get_object()))

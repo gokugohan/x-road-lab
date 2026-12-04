@@ -1,0 +1,89 @@
+{% extends "checks/base.html" %}{% load ui static %}
+{% block title %}Validate a document{% endblock %}
+{% block heading %}Validate a document{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="card-body">
+    {# Without JavaScript the form posts and the page reloads; with it, validate.js calls the API. #}
+    <form method="post" action="{% url 'validate' %}" id="validate-form" novalidate>
+      {% csrf_token %}
+      <div class="seg" role="radiogroup" aria-label="Document">
+        {% for key, d in documents.items %}
+        <label class="{% if key == doc_type %}on{% endif %}"><input type="radio" name="document_type" value="{{ key }}" {% if key == doc_type %}checked{% endif %}>{{ d.label }}</label>
+        {% endfor %}
+      </div>
+      <label for="document_number" id="number-label">{{ doc.number_label }}</label>
+      <div class="row">
+        <input class="input" id="document_number" name="document_number" autocomplete="off" spellcheck="false"
+               maxlength="30" placeholder="{{ doc.placeholder }}" style="flex:1;min-width:180px;max-width:420px"
+               value="{{ number }}" autofocus>
+        <button class="btn" type="submit" id="validate-btn">Validate</button>
+      </div>
+      <div class="help"><span id="number-help">{{ doc.help }}</span> X-Road service <code id="service-id">{{ documents|get:doc_type|get:"service" }}</code></div>
+      <div class="field-error" id="number-error" {% if not form.document_number.errors %}hidden{% endif %}>{{ form.document_number.errors.0|default:"" }}</div>
+      <div class="chips"><span class="muted small">Test numbers:</span>
+        {% for key, d in documents.items %}{% for n in d.samples %}<button type="button" class="chip" data-type="{{ key }}" data-number="{{ n }}" {% if key != doc_type %}hidden{% endif %}>{{ n }}</button>{% endfor %}{% endfor %}
+      </div>
+    </form>
+  </div>
+
+  <div class="flow-wrap">
+    <div>
+      <div class="flow-stage">
+        <div class="flow" id="flow">
+          <div class="flow-line" style="left:0;width:33.333%"><span class="lbl">HTTP · local</span></div>
+          <div class="flow-line xroad" style="left:33.333%;width:33.334%"><span class="lbl">mutual TLS · signed</span></div>
+          <div class="flow-line" style="left:66.667%;width:33.333%"><span class="lbl">HTTP · local</span></div>
+          <div class="flow-node" style="left:0%" data-node="dntt">
+            <div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2.5"/><path d="M14 10h4M14 14h3"/></svg></div>
+            <div class="name">DNTT app</div><div class="sub">this application</div><div class="stamp"></div>
+          </div>
+          <div class="flow-node ss" style="left:33.333%" data-node="ss-mtc">
+            <div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
+            <div class="name">ss-mtc</div><div class="sub">Security Server · MTC</div><div class="stamp"></div>
+          </div>
+          <div class="flow-node ss" style="left:66.667%" data-node="ss-moj">
+            <div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
+            <div class="name">ss-moj</div><div class="sub">Security Server · MOJ</div><div class="stamp"></div>
+          </div>
+          <div class="flow-node" style="left:100%" data-node="dnrn">
+            <div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></div>
+            <div class="name">DNRN app</div><div class="sub">Registry and Notary</div><div class="stamp"></div>
+          </div>
+          <div class="packet" id="packet"></div>
+        </div>
+      </div>
+      <div class="caption" id="caption">Press <strong>Validate</strong> to send a request through X-Road.</div>
+    </div>
+    <div class="flow-side" id="result">
+      {% if check %}
+        <div class="result {{ check.tone }}">
+          <h3>{% if check.is_exchange_error %}Request failed{% elif check.valid %}{{ check.document.label }} is valid{% else %}{{ check.document.label }} is not valid{% endif %}</h3>
+          {% if fix %}<p>{{ fix }}</p>{% endif %}
+        </div>
+        <dl class="kv">
+          <dt>Number</dt><dd class="mono">{{ check.document_number }}</dd>
+          <dt>Status</dt><dd><span class="pill {{ check.tone }}">{{ labels|get:check.outcome }}</span></dd>
+          {% if check.expiry_date %}<dt>Valid until</dt><dd>{{ check.expiry_date|date:"Y-m-d" }}</dd>{% endif %}
+          {% if check.reason %}<dt>Reason</dt><dd>{{ check.reason }}</dd>{% endif %}
+          {% if check.xroad_error_type %}<dt>Error</dt><dd class="mono">{{ check.xroad_error_type }}</dd>{% endif %}
+          {% if check.xroad_message_id %}<dt>Message ID</dt><dd class="mono">{{ check.xroad_message_id }}</dd>{% endif %}
+        </dl>
+      {% else %}
+        <p class="muted" style="margin:0">The answer from DNRN appears here.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>Steps of the exchange</h2><span class="spacer"></span><span class="muted small" id="trace-status">Click a step to see its message.</span></div>
+  <div class="step-grid">
+    <ol class="steps" id="steps"></ol>
+    <div class="step-detail" id="step-detail"><p class="muted" style="margin:0">Validate a document, then click a step to see the data at that point of the exchange.</p></div>
+  </div>
+</section>
+{{ documents|json_script:"documents" }}
+{{ check_data|json_script:"check-data" }}
+<script src="{% static 'checks/validate.js' %}" defer></script>
+{% endblock %}

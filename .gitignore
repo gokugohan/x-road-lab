@@ -12,3 +12,9 @@ compose.yaml.pre-rename
 deploy/
 # Python bytecode
 __pycache__/
+
+# Demo applications
+node_modules/
+__pycache__/
+services/dntt-app/data/
+services/dntt-app/staticfiles/
