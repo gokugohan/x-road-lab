@@ -11,7 +11,7 @@ DNTT's access rights to that service and forwards it to the DNRN app. The
 response comes back the same way with the headers x-road-id (message id)
 and x-road-request-hash, the evidence of the exchange.
 
-Each document type is a separate X-Road service (see documents.py), so
+Each document type is a separate X-Road service of DNRN (see dnrn_services.py), so
 access is granted per document: DNTT may be allowed to validate identity
 cards but not passports.
 """
@@ -22,7 +22,7 @@ from urllib.parse import quote
 import requests
 from django.conf import settings
 
-from .documents import DOCUMENTS
+from .dnrn_services import DNRN_SERVICES
 from .models import DocumentCheck
 
 log = logging.getLogger(__name__)
@@ -35,11 +35,11 @@ KEPT_HEADERS = ("x-road-id", "x-road-request-id", "x-road-request-hash", "x-road
 
 def service_id(document_type):
     """X-Road service identifier, e.g. TEST/GOV/1234/DNRN/Passport."""
-    return f"{settings.XROAD['PROVIDER']}/{DOCUMENTS[document_type]['service_code']}"
+    return f"{settings.XROAD['PROVIDER']}/{DNRN_SERVICES[document_type]['service_code']}"
 
 
 def document_url(document_type, number):
-    path = DOCUMENTS[document_type]["path"].format(number=quote(number, safe=""))
+    path = DNRN_SERVICES[document_type]["path"].format(number=quote(number, safe=""))
     return f"{settings.XROAD['SECURITY_SERVER'].rstrip('/')}/r1/{service_id(document_type)}/{path}"
 
 

@@ -1,6 +1,6 @@
 from django.db import models
 
-from .documents import CHOICES, DEFAULT_TYPE, DOCUMENTS
+from .dnrn_services import CHOICES, DEFAULT_TYPE, DNRN_SERVICES
 
 
 class DocumentCheck(models.Model):
@@ -55,7 +55,7 @@ class DocumentCheck(models.Model):
 
     @property
     def document(self):
-        return DOCUMENTS[self.document_type]
+        return DNRN_SERVICES[self.document_type]
 
     @property
     def tone(self):

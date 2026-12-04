@@ -8,6 +8,7 @@
   const DOCS = {
     guide: { title: 'Configuration Guide', path: 'docs/configuration-guide.md' },
     readme: { title: 'README', path: 'README.md' },
+    guidelines: { title: 'Service Development Guidelines', path: 'docs/service-development-guidelines.md' },
     requests: { title: 'Example requests', build: buildRequestsDoc },
   };
 

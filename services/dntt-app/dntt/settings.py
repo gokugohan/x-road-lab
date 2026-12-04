@@ -96,7 +96,7 @@ REST_FRAMEWORK = {
 XROAD = {
     "SECURITY_SERVER": os.environ.get("XROAD_SECURITY_SERVER", "http://ss-mtc:8080"),
     "CLIENT": os.environ.get("XROAD_CLIENT", "TEST/GOV/4321/DNTT"),
-    # Subsystem of DNRN; the service code comes from the document type (checks/documents.py).
+    # Subsystem of DNRN; the service code comes from the document type (checks/dnrn_services.py).
     "PROVIDER": os.environ.get("XROAD_PROVIDER", "TEST/GOV/1234/DNRN"),
     "TIMEOUT_SECONDS": float(os.environ.get("XROAD_TIMEOUT_SECONDS", "30")),
 }

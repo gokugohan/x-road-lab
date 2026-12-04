@@ -1,6 +1,6 @@
 # DNTT App (Django REST framework)
 
-The information system of **DNTT** (Direcção Nacional dos Transportes Terrestres, Ministry of Transport and Communications) in the workshop: the **service consumer**. Before a driver's license is issued or renewed, an officer checks the applicant's documents: DNTT asks DNRN over X-Road whether an identity card, a passport or a criminal record certificate is valid. Each document type is a separate X-Road service of DNRN ([`checks/documents.py`](checks/documents.py)), so access is granted per document.
+The information system of **DNTT** (Direcção Nacional dos Transportes Terrestres, Ministry of Transport and Communications) in the workshop: the **service consumer**. Before a driver's license is issued or renewed, an officer checks the applicant's documents: DNTT asks DNRN over X-Road whether an identity card, a passport or a criminal record certificate is valid. Each document type is a separate X-Road service provided by DNRN; [`checks/dnrn_services.py`](checks/dnrn_services.py) lists the service codes and paths DNTT calls. DNRN grants access per document.
 
 Open it at <http://localhost:8100>.
 

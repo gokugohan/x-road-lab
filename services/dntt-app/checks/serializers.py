@@ -1,7 +1,7 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
-from .documents import CHOICES, DEFAULT_TYPE
+from .dnrn_services import CHOICES, DEFAULT_TYPE
 from .forms import check_number, clean_number
 from .hints import OUTCOME_LABELS, fix_for
 from .models import DocumentCheck

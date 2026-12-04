@@ -1,10 +1,21 @@
-"""The document types DNTT can validate, one X-Road service of DNRN each.
+"""The DNRN services that DNTT calls (DNTT is the consumer, not the provider).
 
-The number pattern only keeps the request path safe; whether a number is
-correct (format, check digit) is for DNRN to decide.
+DNRN provides these services on its subsystem TEST:GOV:1234:DNRN and
+publishes them on ss-moj. DNTT keeps only what a client needs to call them:
+
+  service_code   X-Road service to put in the request URL (see xroad.py)
+  path           REST path of the service, as in DNRN's OpenAPI description
+  pattern        input check before sending, so the number cannot change the
+                 path; whether the number is correct (format, check digit)
+                 is for DNRN to decide
+  label, ...     text of the Validate page
+  samples        fictional test numbers from DNRN's test data, for the form
+
+Each document is a separate service, so DNRN grants access per document:
+ss-moj refuses a service DNTT has no access right to.
 """
 
-DOCUMENTS = {
+DNRN_SERVICES = {
     "IDENTITY_CARD": {
         "label": "Identity card",
         "number_label": "Identity card number",
@@ -38,4 +49,4 @@ DOCUMENTS = {
 }
 
 DEFAULT_TYPE = "IDENTITY_CARD"
-CHOICES = [(key, doc["label"]) for key, doc in DOCUMENTS.items()]
+CHOICES = [(key, doc["label"]) for key, doc in DNRN_SERVICES.items()]

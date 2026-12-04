@@ -1,6 +1,8 @@
-# X-Road 7 Workshop Environment
+# X-Road 7 Workshop: Document Validation between DNTT and DNRN
 
-A local X-Road 7 test environment for the workshop, run with Docker Compose. It contains a Central Server, a test CA, two Security Servers and two information systems that exchange data through them: the DNTT app (service consumer) and the DNRN app (service provider).
+Before issuing or renewing a driver's license, DNTT (Direcção Nacional dos Transportes Terrestres, Ministry of Transport and Communications) checks with DNRN (Direcção Nacional dos Registos e Notariado, Ministry of Justice) whether the applicant's identity card, passport and criminal record certificate are valid, over X-Road.
+
+This repository is a local X-Road 7 test environment for that scenario, run with Docker Compose. It contains a Central Server, a test CA, two Security Servers and two information systems that exchange data through them: the DNTT app (service consumer) and the DNRN app (service provider). All data is fictional.
 
 The setup follows the NIIS Knowledge Base article [How to Set Up a Local Test Environment Using Docker Compose](https://nordic-institute.atlassian.net/wiki/spaces/XRDKB/pages/281739671/How+to+Set+Up+a+Local+Test+Environment+Using+Docker+Compose) and adds pre-made configuration files, helper scripts and example requests.
 
@@ -31,9 +33,9 @@ The NIIS example information system `is` (test SOAP services such as `getRandom`
 
 Configuration and data are stored in named volumes, so you can recreate the containers without losing their state. See [Volumes and Resetting](#volumes-and-resetting).
 
-![Workshop environment: Central Server, trust services, Security Servers ss-moj and ss-mtc, the example information system and the external REST API](docs/workshop-environment.svg)
+![Workshop environment: Central Server, trust services, Security Servers ss-mtc and ss-moj, the DNTT and DNRN apps and the portal](docs/workshop-environment.svg)
 
-The diagram is drawn with the X-Road draw.io library. Its source is [`docs/workshop-environment.drawio`](docs/workshop-environment.drawio). It still shows the example information system `is` in place of the DNTT and DNRN apps.
+The diagram is drawn with the X-Road draw.io library. Its source is [`docs/workshop-environment.drawio`](docs/workshop-environment.drawio).
 
 ## Run the Containers
 
@@ -240,6 +242,8 @@ The current directory is mounted as the working directory, so `-d @file.xml` wor
 * `listMethods.xml`: calls the X-Road metaservice `listMethods`, which lists the services of `TestService`.
 
 ## Adding Your Own Services
+
+For rules on designing REST and SOAP services and clients that work in an X-Road ecosystem (identifiers, versioning, errors, descriptions, logging, and a compatibility checklist), see the [Service Development Guidelines](docs/service-development-guidelines.md).
 
 Add your own services to a provider subsystem on `ss-moj` and use `ss-mtc` as the consumer. Before calling a service, check the connection type of the client subsystem, because a wrong connection type causes an error.
 

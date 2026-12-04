@@ -971,6 +971,7 @@ var data = (string?)doc.Descendants(p + "data").FirstOrDefault();
         <div class="card card-pad api-check">
           <h3>Checklist for every new API</h3>
           <ul class="api-checklist"><li><i data-icon="check"></i><span>The system belongs to a registered member and subsystem, e.g. <code>TEST:GOV:1234:DNRN</code>.</span></li><li><i data-icon="check"></i><span>Only the organization's own Security Server can reach the API (internal network, firewall).</span></li><li><i data-icon="check"></i><span>Callers are authorized by their X-Road identity and the access rights on the Security Server, not by shared passwords.</span></li><li><i data-icon="check"></i><span>The service has a machine-readable description: OpenAPI 3 for REST, WSDL for SOAP.</span></li><li><i data-icon="check"></i><span>The service is versioned (<code>/v1/</code>, <code>serviceVersion</code>) and old versions stay until clients move.</span></li><li><i data-icon="check"></i><span>It returns only the data the client needs, as DNRN returns validity and expiry, not personal data.</span></li><li><i data-icon="check"></i><span>UTF-8 text, ISO 8601 dates and documented error codes (JSON or SOAP Fault).</span></li><li><i data-icon="check"></i><span>Both sides log <code>X-Road-Id</code> and <code>X-Road-UserId</code>, so audits can match the Security Server logs.</span></li></ul>
+          <p class="api-check-more"><a href="docs.html?doc=guidelines">Service Development Guidelines</a>: the full rules for REST and SOAP services and clients, with examples from this workshop.</p>
         </div>
       </div>
     </section>
@@ -1004,6 +1005,7 @@ var data = (string?)doc.Descendants(p + "data").FirstOrDefault();
         <div class="card">
           <ul class="links">
             <li><a href="docs.html?doc=guide">Configuration Guide</a><span class="desc">Step-by-step setup of this environment, including the DNTT → DNRN scenario.</span></li>
+            <li><a href="docs.html?doc=guidelines">Service Development Guidelines</a><span class="desc">Standards for REST and SOAP services and clients in an X-Road ecosystem, with a compatibility checklist.</span></li>
             <li><a href="docs.html?doc=readme">Environment README</a><span class="desc">Containers, ports, configuration files, volumes and helper scripts.</span></li>
             <li><a href="docs.html?doc=requests">Example requests</a><span class="desc">The SOAP request bodies used by the workshop tests.</span></li>
             <li><a href="/repo/services/dnrn/openapi.yaml" target="_blank" rel="noopener">DNRN service description (OpenAPI 3) <i data-icon="external"></i></a><span class="desc">The contract of the <code>IdentityCard</code> service published on ss-moj.</span></li>
