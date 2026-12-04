@@ -172,7 +172,7 @@
     const root = document.getElementById('doc');
     try {
       const md = doc.build ? await doc.build() : await fetchText('/repo/' + doc.path);
-      root.innerHTML = (I18N.lang === 'tet' ? `<p class="doc-lang-note">${escapeHtml(I18N.t('This document is available in English only.'))}</p>` : '') + marked.parse(md, { gfm: true });
+      root.innerHTML = marked.parse(md, { gfm: true });
       enhance(root, doc.path || 'requests/');
       buildToc(root);
       setupSearch(root);

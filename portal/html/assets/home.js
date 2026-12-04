@@ -23,10 +23,10 @@
       guide: 'docs.html?doc=guide#3-security-server-ss-mtc',
     },
     {
-      id: 'dnrn', icon: 'database', name: 'DNRN identity card register', role: 'Information system of DNRN (mock with fictional data)',
-      url: '/repo/services/dnrn/openapi.yaml', urlLabel: 'OpenAPI description', login: '—',
-      internal: 'http://dnrn:8080/api', ports: 'internal only',
-      guide: 'docs.html?doc=guide#6-scenario-identity-card-validation',
+      id: 'dnrn-app', icon: 'database', name: 'DNRN app', role: 'Service provider information system (Node.js, fictional data)',
+      url: 'http://localhost:8200', urlLabel: 'Open DNRN app', login: '—',
+      internal: 'http://dnrn-app:8080/api', ports: '8200 → landing page · API internal only',
+      guide: 'docs.html?doc=guide#4-service-provider-dnrn-on-ss-moj',
     },
     {
       id: 'ca', icon: 'award', name: 'Test CA and trust services', role: 'Certificate authority, OCSP responder, timestamping, ACME',
@@ -35,10 +35,10 @@
       guide: 'docs.html?doc=readme#ca-certificates',
     },
     {
-      id: 'is', icon: 'server', name: 'Example information system', role: 'Workshop test SOAP services (TestService)',
-      url: 'http://localhost:3080/example-adapter/Endpoint?wsdl', urlLabel: 'Open WSDL', login: '—',
-      internal: 'http://is:8080/example-adapter/Endpoint', ports: '3080',
-      guide: 'docs.html?doc=guide#42-add-the-soap-services',
+      id: 'dntt-app', icon: 'car', name: 'DNTT app', role: 'Service consumer information system (Django REST framework)',
+      url: 'http://localhost:8100', urlLabel: 'Open DNTT app', login: '—',
+      internal: 'http://dntt-app:8000', ports: '8100',
+      guide: 'docs.html?doc=guide#5-service-consumer-dntt-on-ss-mtc',
     },
   ];
 
@@ -55,8 +55,7 @@
     ['Security Server codes / DNS names', 'ss-moj, ss-mtc'],
     ['Management WSDL address', 'http://cs/managementservices.wsdl'],
     ['Management services address', 'https://cs:4002/managementservice/manage/'],
-    ['DNRN OpenAPI description', 'http://dnrn:8080/openapi.yaml'],
-    ['Test service WSDL', 'http://is:8080/example-adapter/Endpoint?wsdl'],
+    ['DNRN OpenAPI descriptions', 'http://dnrn-app:8080/openapi/identity-card.yaml, passport.yaml, criminal-record.yaml'],
   ];
 
   const STEPS = [
@@ -78,25 +77,17 @@
     ['33-add-the-timestamping-service', '3.3 ss-mtc: add the timestamping service', 'Test TSA'],
     ['34-order-the-certificates-with-acme', '3.4 ss-mtc: order certificates with ACME', 'auth and sign keys'],
     ['35-register-the-authentication-certificate', '3.5 ss-mtc: register the auth certificate', 'Wait until the owner is REGISTERED'],
-    ['36-add-the-testclient-subsystem', '3.6 ss-mtc: add the TestClient subsystem', 'Connection type HTTP'],
-    ['41-add-the-testservice-subsystem', '4.1 ss-moj: add the TestService subsystem', ''],
-    ['42-add-the-soap-services', '4.2 Add the SOAP services', 'WSDL from the example information system'],
-    ['43-grant-access-rights', '4.3 Grant access rights', 'TestClient → all services'],
-    ['44-add-a-rest-service', '4.4 Add the REST service', 'XRoadStatistics (needs internet access)'],
-    ['5-test-the-environment', '5. Test the environment', 'Send the example requests'],
-    ['61-add-the-dnrn-subsystem-on-ss-moj', '6.1 ss-moj: add the DNRN subsystem', 'TEST:GOV:1234:DNRN'],
-    ['62-publish-the-identitycard-service', '6.2 ss-moj: publish the IdentityCard service', 'OpenAPI http://dnrn:8080/openapi.yaml'],
-    ['63-add-the-dntt-subsystem-on-ss-mtc', '6.3 ss-mtc: add the DNTT subsystem', 'TEST:GOV:4321:DNTT, connection type HTTP'],
-    ['64-grant-dntt-access-to-identitycard', '6.4 ss-moj: grant DNTT access', 'IdentityCard → DNTT'],
-    ['65-run-the-demonstration', '6.5 Run the demonstration', 'Portal: Live via X-Road'],
+    ['41-add-the-dnrn-subsystem', '4.1 ss-moj: add the DNRN subsystem', 'TEST:GOV:1234:DNRN'],
+    ['42-publish-the-dnrn-services', '4.2 ss-moj: publish the DNRN services', 'IdentityCard, Passport, CriminalRecord'],
+    ['51-add-the-dntt-subsystem', '5.1 ss-mtc: add the DNTT subsystem', 'TEST:GOV:4321:DNTT, connection type HTTP'],
+    ['52-grant-dntt-access-to-identitycard', '5.2 ss-moj: grant DNTT access', 'IdentityCard → DNTT'],
+    ['61-validate-a-document-in-the-dntt-app', '6.1 Run the scenario', 'DNTT app and DNRN app'],
   ];
 
   const COMMANDS = [
     ['Validate an identity card as DNTT (through X-Road)', "scripts/send-request.sh -i -H 'X-Road-Client: TEST/GOV/4321/DNTT' 'http://ss-mtc:8080/r1/TEST/GOV/1234/DNRN/IdentityCard/v1/identity-cards/1002345674/validity'"],
     ['List the services DNTT may call on DNRN', "scripts/send-request.sh -H 'X-Road-Client: TEST/GOV/4321/DNTT' 'http://ss-mtc:8080/r1/TEST/GOV/1234/DNRN/allowedMethods'"],
-    ['List the services of TestService', 'scripts/send-request.sh -d @requests/listMethods.xml --header "Content-Type: text/xml" -X POST http://ss-mtc:8080'],
-    ['Call getRandom', 'scripts/send-request.sh -d @requests/getRandom.xml --header "Content-Type: text/xml" -X POST http://ss-mtc:8080'],
-    ['Call the REST statistics service', "scripts/send-request.sh -X GET -H 'X-Road-Client: TEST/GOV/4321/TestClient' -i 'http://ss-mtc:8080/r1/TEST/GOV/1234/TestService/XRoadStatistics/instances'"],
+    ['Ask for a passport as DNTT (refused: no access right)', "scripts/send-request.sh -i -H 'X-Road-Client: TEST/GOV/4321/DNTT' 'http://ss-mtc:8080/r1/TEST/GOV/1234/DNRN/Passport/v1/passports/P1000017/validity'"],
     ['Follow the logs of a server', 'docker logs -f ss-moj'],
     ['Empty the OCSP cache of a Security Server', 'scripts/clear-ocsp-cache.sh ss-moj'],
   ];
@@ -135,6 +126,8 @@
       el.className = 'status down';
       el.textContent = T('not reachable');
     }
+    // The application cards on the overview show the same status.
+    document.querySelectorAll(`[data-app-status="${s.id}"]`).forEach(x => { x.className = el.className; x.textContent = el.textContent; });
   }
   async function checkAll() {
     await Promise.all(SERVICES.map(checkStatus));

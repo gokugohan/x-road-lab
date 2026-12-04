@@ -1,0 +1,56 @@
+openapi: 3.0.3
+info:
+  title: DNRN Criminal Record Certificate Verification
+  version: "1.0"
+  description: >
+    Verifies a criminal record certificate (Certificado de Registo Criminal)
+    that a citizen presented: whether DNRN issued it, whether it is still
+    within its 90-day validity period and what it states. Returns no other
+    personal data. Workshop mock with fictional test data.
+servers:
+  - url: http://dnrn-app:8080/api
+paths:
+  /v1/criminal-record-certificates/{certificateNumber}/verification:
+    get:
+      operationId: verifyCriminalRecordCertificate
+      summary: Verify a criminal record certificate
+      parameters:
+        - name: certificateNumber
+          in: path
+          required: true
+          description: Certificate number in the format RC-YYYY-NNNNNN.
+          schema:
+            type: string
+            example: "RC-2026-000412"
+      responses:
+        "200":
+          description: Verification result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CertificateVerificationResult"
+components:
+  schemas:
+    CertificateVerificationResult:
+      type: object
+      required: [certificateNumber, valid, status, checkedAt]
+      properties:
+        certificateNumber: { type: string }
+        documentType: { type: string, example: CERTIFICADO_REGISTO_CRIMINAL }
+        valid: { type: boolean }
+        status:
+          type: string
+          enum: [VALID, EXPIRED, REVOKED, NOT_FOUND, INVALID_NUMBER]
+        statusDescription: { type: string }
+        issueDate: { type: string, format: date, nullable: true }
+        validUntil: { type: string, format: date, nullable: true }
+        purpose: { type: string, nullable: true }
+        content:
+          type: string
+          nullable: true
+          enum: [NO_RECORD, HAS_RECORD]
+        contentDescription: { type: string, nullable: true }
+        reason: { type: string, nullable: true }
+        issuer: { type: string }
+        checkedAt: { type: string, format: date-time }
+        transactionId: { type: string }

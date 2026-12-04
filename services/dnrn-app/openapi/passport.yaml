@@ -1,0 +1,52 @@
+openapi: 3.0.3
+info:
+  title: DNRN Passport Validation
+  version: "1.0"
+  description: >
+    Validates Timor-Leste passport numbers against the DNRN register.
+    Returns only the validity, type and expiry of the passport, never
+    personal data. Workshop mock with fictional test data.
+servers:
+  - url: http://dnrn-app:8080/api
+paths:
+  /v1/passports/{passportNumber}/validity:
+    get:
+      operationId: getPassportValidity
+      summary: Check whether a passport number is valid
+      parameters:
+        - name: passportNumber
+          in: path
+          required: true
+          description: Passport number, one letter (P ordinary, D diplomatic, S service) and 7 digits.
+          schema:
+            type: string
+            example: "P1000017"
+      responses:
+        "200":
+          description: Validation result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassportValidationResult"
+components:
+  schemas:
+    PassportValidationResult:
+      type: object
+      required: [passportNumber, valid, status, checkedAt]
+      properties:
+        passportNumber: { type: string }
+        documentType: { type: string, example: PASSAPORTE }
+        valid: { type: boolean }
+        status:
+          type: string
+          enum: [VALID, EXPIRED, CANCELLED, NOT_FOUND, INVALID_NUMBER]
+        statusDescription: { type: string }
+        passportType:
+          type: string
+          nullable: true
+          enum: [ORDINARY, DIPLOMATIC, SERVICE]
+        reason: { type: string, nullable: true }
+        expiryDate: { type: string, format: date, nullable: true }
+        issuer: { type: string }
+        checkedAt: { type: string, format: date-time }
+        transactionId: { type: string }

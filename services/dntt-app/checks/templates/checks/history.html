@@ -1,0 +1,26 @@
+{% extends "checks/base.html" %}{% load ui %}
+{% block title %}History{% endblock %}
+{% block heading %}Check history{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="card-body flush">
+    {% if history %}
+    <table>
+      <thead><tr><th>Time</th><th>Document</th><th>Number</th><th>Status</th><th>Valid until</th><th>X-Road message ID</th></tr></thead>
+      <tbody>
+      {% for h in history %}
+        <tr class="clickable" data-href="{% url 'validate' %}?check={{ h.pk }}">
+          <td class="nowrap mono small">{{ h.created_at|date:"Y-m-d H:i:s" }}</td>
+          <td>{{ h.document.label }}</td>
+          <td class="mono">{{ h.document_number }}</td>
+          <td><span class="pill {{ h.tone }}">{{ labels|get:h.outcome }}</span></td>
+          <td>{{ h.expiry_date|date:"Y-m-d"|default:"–" }}</td>
+          <td class="mono small">{{ h.xroad_message_id|default:"–" }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<div class="empty">No checks yet.</div>{% endif %}
+  </div>
+</section>
+{% endblock %}

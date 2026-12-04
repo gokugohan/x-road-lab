@@ -1,6 +1,6 @@
 # Configuration Guide
 
-This guide takes you through configuring the workshop environment step by step: the Central Server, the Security Servers `ss-moj` and `ss-mtc`, a test service on `ss-moj`, and a test request from `ss-mtc`. When you finish, the environment matches the setup described in the [README](../README.md#members-and-subsystems).
+This guide takes you through configuring the workshop environment step by step: the Central Server, the Security Servers `ss-moj` and `ss-mtc`, the DNRN app as the service provider on `ss-moj`, and the DNTT app as the service consumer on `ss-mtc`. When you finish, the environment matches the setup described in the [README](../README.md#members-and-subsystems).
 
 The steps follow the NIIS Knowledge Base article [How to Configure Central Server (version >= 7.3.0)](https://nordic-institute.atlassian.net/wiki/spaces/XRDKB/pages/215875585/How+to+Configure+Central+Server+version+7.3.0). In this environment, certificates are issued with ACME and management requests are approved automatically, so some steps differ from the article.
 
@@ -125,7 +125,7 @@ The timestamping service appears as `Test TSA`.
 5. Enter the subsystem code `MANAGEMENT`, subsystem name `Management` and press **Add**.
 6. Add a second member with name `Ministry of Transport and Communications`, class `GOV` and code `4321`.
 
-Do not add `TestService` or `TestClient` here. You add them on the Security Servers, and the Central Server creates them when their client registration requests are approved.
+Do not add the subsystems `DNRN` or `DNTT` here. You add them on the Security Servers, and the Central Server creates them when their client registration requests are approved.
 
 ### 1.6 Set the Management Services Provider
 
@@ -272,7 +272,7 @@ On `ss-moj`, wait in **Clients** until `MANAGEMENT` is REGISTERED.
 8. Select **Security server owners** and press **Next**.
 9. Select all management services and press **Add selected**. The list may vary by version; in this version it is `addressChange`, `authCertDeletion`, `clientDeletion`, `clientDisable`, `clientEnable`, `clientReg`, `clientRename`, `maintenanceModeDisable`, `maintenanceModeEnable` and `ownerChange`.
 
-You test the management services when you register the next subsystem, in section [3.6](#36-add-the-testclient-subsystem).
+You test the management services when you register the next subsystem, in section [4.1](#41-add-the-dnrn-subsystem).
 
 ## 3. Security Server `ss-mtc`
 
@@ -352,7 +352,174 @@ The change can take a minute: the Central Server regenerates the global configur
 
 If the request stays pending, open it in **Management Requests** on the Central Server, press **Approve** and confirm with **Yes**.
 
-### 3.6 Add the TestClient Subsystem
+## 4. Service Provider: DNRN on `ss-moj`
+
+The workshop scenario: **DNTT** (Direcção Nacional dos Transportes Terrestres, Ministry of Transport and Communications) checks whether an applicant's documents are valid by asking **DNRN** (Direcção Nacional dos Registos e Notariado, Ministry of Justice) over X-Road: identity card (Bilhete de Identidade), passport and criminal record certificate. Each document is a separate service.
+
+| Role | Organization | Subsystem | Security Server | Information system |
+| --- | --- | --- | --- | --- |
+| Service provider | DNRN, Ministry of Justice | `TEST:GOV:1234:DNRN` | `ss-moj` | `dnrn-app` (Node.js), <http://localhost:8200> |
+| Service consumer | DNTT, Ministry of Transport and Communications | `TEST:GOV:4321:DNTT` | `ss-mtc` | `dntt-app` (Django REST framework), <http://localhost:8100> |
+
+The DNRN app uses fictional test data. Its services return only the status of a document and its dates, never personal data. `ss-moj` reaches its API at `http://dnrn-app:8080`; the API is not published on the host, so other systems can reach it only through X-Road. See [`services/dnrn-app`](../services/dnrn-app/README.md) and [`services/dntt-app`](../services/dntt-app/README.md).
+
+### 4.1 Add the DNRN Subsystem
+
+1. On `ss-moj`, go to **Clients** and press **Add subsystem**.
+2. Select the member `TEST:GOV:1234` and enter:
+   * **Subsystem code**: `DNRN`
+   * **Subsystem name**: `Direcção Nacional dos Registos e Notariado`
+3. Keep **Register subsystem** ticked, press **Add** and confirm with **Yes**.
+
+Wait until `DNRN` is REGISTERED. The Central Server approves the request automatically.
+
+### 4.2 Publish the DNRN Services
+
+Each DNRN service is published separately, so each consumer gets access only to what it needs.
+
+1. Open `DNRN`, go to the **Services** tab and press **Add REST**.
+2. Select **OpenAPI 3 Description** and add each service:
+
+   | URL | Service Code |
+   | --- | --- |
+   | `http://dnrn-app:8080/openapi/identity-card.yaml` | `IdentityCard` |
+   | `http://dnrn-app:8080/openapi/passport.yaml` | `Passport` |
+   | `http://dnrn-app:8080/openapi/criminal-record.yaml` | `CriminalRecord` |
+
+3. Enable each service with its toggle and expand it with **>**.
+4. Check that the service URL of each service is `http://dnrn-app:8080/api`. It is taken from the OpenAPI description.
+
+The DNRN app lists the same services, with their endpoints, on its **API** page: <http://localhost:8200/#api>.
+
+## 5. Service Consumer: DNTT on `ss-mtc`
+
+### 5.1 Add the DNTT Subsystem
+
+1. On `ss-mtc`, go to **Clients** and press **Add subsystem**.
+2. Select the member `TEST:GOV:4321` and enter:
+   * **Subsystem code**: `DNTT`
+   * **Subsystem name**: `Direcção Nacional dos Transportes Terrestres`
+3. Keep **Register subsystem** ticked, press **Add** and confirm with **Yes**.
+4. Wait until `DNTT` is REGISTERED.
+5. Open `DNTT`, go to the **Internal servers** tab and set **Connection type** to **HTTP**. The DNTT app sends its requests over plain HTTP to port `8080` of `ss-mtc`.
+
+The registration request travels through the management services on `ss-moj`. If it fails with `Client 'SUBSYSTEM:TEST/GOV/1234/MANAGEMENT' has no IS certificates`, **Verify TLS certificate** is still on for one of the management services; see step 5 of [2.7](#27-configure-the-management-services).
+
+### 5.2 Grant DNTT Access to IdentityCard
+
+DNTT needs only the identity card service, so it gets access to `IdentityCard` and nothing else.
+
+1. On `ss-moj`, open `DNRN` and go to the **Service clients** tab.
+2. Press **Add subject**, search for `DNTT`, select `TEST:GOV:4321:DNTT` and press **Next**.
+3. Select `IdentityCard` and press **Add selected**.
+
+## 6. Run the Scenario
+
+### 6.1 Validate a Document in the DNTT App
+
+1. Open the DNRN app at <http://localhost:8200> in one window. Its **Live** page waits for requests.
+2. Open the DNTT app at <http://localhost:8100> in a second window, side by side.
+3. In the DNTT app, choose **Identity card**, enter a card number (or press a test number) and press **Validate**.
+
+The DNTT app shows the message travel in nine steps from the DNTT app through `ss-mtc` and `ss-moj` to the DNRN app and back, then DNRN's answer. The step list below it is filled with the times that `ss-mtc`, `ss-moj` and DNRN recorded for the same X-Road message ID: this is the proof that the request went through both Security Servers. The Security Server records are read through X-Road with the metaservice `getSecurityServerOperationalData` and arrive a few seconds after the exchange.
+
+Click a step to see the data at that point: the HTTP request DNTT sent, the operational records of `ss-mtc` and `ss-moj`, the request DNRN received with the headers `ss-moj` added, the rules DNRN applied, and the response.
+
+At the same time, the **Live** page of the DNRN app shows the request as it is received from `ss-moj`, checked against the register rule by rule, and returned. Both apps follow the same timeline, so the packet reaches DNRN on both screens at the same moment. The real exchange takes a few hundred milliseconds; the animation slows it down to about nine seconds.
+
+The workshop portal has the same demonstration: on <http://localhost:8000/#demo> the browser plays the DNTT system and sends the request through `ss-mtc`. It offers the same three documents, and the DNRN **Live** page follows it in the same way.
+
+The **Passport** and **Criminal record certificate** choices call the services `Passport` and `CriminalRecord`. DNTT has no access to them (5.2), so `ss-moj` refuses the request at step 4 with `access_denied` and the request never reaches DNRN. See [6.3](#63-see-access-control-per-service).
+
+The fictional test cards:
+
+| Card number | Result |
+| --- | --- |
+| `1002345674` | `VALID` |
+| `1003456785` | `VALID` |
+| `1004567895` | `EXPIRED` |
+| `1005678915` | `CANCELLED`, reported lost |
+| `1006789125` | `CANCELLED`, replaced by a newer card |
+| `1007891235` | `NOT_FOUND`: correct format, not in the register |
+| `1002345675` | `INVALID_NUMBER`: wrong check digit |
+
+Card numbers have 10 digits; the last one is a Luhn check digit. The **Test data** page of the DNRN app lists the test numbers of every service.
+
+### 6.2 Call the Service from the Command Line
+
+The same request without the DNTT app:
+
+```bash
+scripts/send-request.sh -i -H 'X-Road-Client: TEST/GOV/4321/DNTT' 'http://ss-mtc:8080/r1/TEST/GOV/1234/DNRN/IdentityCard/v1/identity-cards/1002345674/validity'
+```
+
+The response is `HTTP/1.1 200 OK` with a JSON body such as `"valid": true, "status": "VALID"`, and the headers `x-road-id` and `x-road-request-hash`. The request also appears on the **Live** page of the DNRN app.
+
+Both apps list their API endpoints on their **API** page and as JSON at `GET /api/v1/`: <http://localhost:8100/api/v1/> and <http://localhost:8200/api/v1/>. The **API** page also shows the source code of the app, as it runs in the container.
+
+To validate a document through the DNTT app's own API:
+
+```bash
+curl -X POST http://localhost:8100/api/v1/document-checks/      -H 'Content-Type: application/json'      -d '{"documentType": "PASSPORT", "documentNumber": "P1000017"}'
+```
+
+### 6.3 See Access Control per Service
+
+DNTT has access to `IdentityCard` only. Ask for a passport:
+
+```bash
+scripts/send-request.sh -i -H 'X-Road-Client: TEST/GOV/4321/DNTT' 'http://ss-mtc:8080/r1/TEST/GOV/1234/DNRN/Passport/v1/passports/P1000017/validity'
+```
+
+`ss-moj` refuses the request with an access denied error before it reaches DNRN, so nothing appears on the DNRN **Live** page. In the DNTT app and the portal demo, choose **Passport**: the packet stops at step 4, `ss-moj`.
+
+To grant access, add `Passport` and `CriminalRecord` for `DNTT` on the **Service clients** tab as in [5.2](#52-grant-dntt-access-to-identitycard) and validate again. The test numbers of each service are on the **Test data** page of the DNRN app.
+
+### 6.4 Troubleshooting
+
+If a request fails, the error type tells you where it stopped. The DNTT app shows the error and the fix.
+
+| Error | Fix |
+| --- | --- |
+| Access denied (`access_denied`) | Grant DNTT access, [5.2](#52-grant-dntt-access-to-identitycard). |
+| Unknown service or service disabled (`unknown_service`, `service_disabled`) | Publish and enable the service, [4.2](#42-publish-the-dnrn-services). |
+| Client not registered or unknown member | Wait until `DNRN` and `DNTT` are REGISTERED, [4.1](#41-add-the-dnrn-subsystem) and [5.1](#51-add-the-dntt-subsystem). |
+| `ssl_authentication_failed`: Security server has no authentication certificate | The OCSP responses of the authentication certificate are missing or invalid: `scripts/clear-ocsp-cache.sh ss-mtc` and `scripts/clear-ocsp-cache.sh ss-moj`. |
+| `ssl_authentication_failed`, other message | Set the connection type of `DNTT` to HTTP, [5.1](#51-add-the-dntt-subsystem). |
+| `unknown_host` | `ss-moj` cannot find the DNRN app. Check that the service URL of the DNRN services is `http://dnrn-app:8080/api`, [4.2](#42-publish-the-dnrn-services). |
+| Service failed or network error | `ss-moj` cannot reach the DNRN app: `docker compose up -d dnrn-app`. |
+| The DNRN **Live** page is out of step with the DNTT app | Requests without the header `X-DNTT-Sent-At`, for example from `scripts/send-request.sh`, are played with an estimated delivery time. Reload both pages if the DNRN page was opened while a request was being played. |
+
+## 7. Cleanup
+
+To stop the environment without removing the resources:
+
+```bash
+docker compose stop
+```
+
+To remove the containers and all volumes, including the CA and its keys:
+
+```bash
+docker compose down -v
+```
+
+## Appendix: Example Information System (Optional)
+
+The NIIS example information system `is` provides test SOAP services (`getRandom`, `helloService`, `listPeople`, `personDetails`). The workshop uses the DNTT and DNRN apps instead, so `is` is commented out in [`compose.yaml`](../compose.yaml) and not deployed. Follow this appendix only if you want the example services as well.
+
+### A.1 Start the Example Information System
+
+1. In `compose.yaml`, uncomment the `is` service.
+2. Start it:
+
+   ```bash
+   docker compose up -d is
+   ```
+
+`ss-moj` reaches it at `http://is:8080/example-adapter/Endpoint`; from the host it listens on port `3080`.
+
+### A.2 Add the TestClient Subsystem on `ss-mtc`
 
 1. On `ss-mtc`, go to **Clients** and press **Add subsystem**.
 2. Select the member `TEST:GOV:4321` and enter the subsystem code `TestClient`.
@@ -365,9 +532,8 @@ Set the connection type to HTTP, because the example requests are sent over plai
 1. Open `TestClient` and go to the **Internal servers** tab.
 2. Set **Connection type** to **HTTP**.
 
-## 4. Service Provider on `ss-moj`
 
-### 4.1 Add the TestService Subsystem
+### A.3 Add the TestService Subsystem on `ss-moj`
 
 1. On `ss-moj`, go to **Clients** and press **Add subsystem**.
 2. Select the member `TEST:GOV:1234` and enter the subsystem code `TestService`.
@@ -375,7 +541,7 @@ Set the connection type to HTTP, because the example requests are sent over plai
 
 Wait until `TestService` is REGISTERED. The request is approved automatically.
 
-### 4.2 Add the SOAP Services
+### A.4 Add the SOAP Services
 
 1. Open `TestService` and go to the **Services** tab.
 2. Press **Add WSDL**, enter `http://is:8080/example-adapter/Endpoint?wsdl` and press **Add**.
@@ -389,15 +555,15 @@ Wait until `TestService` is REGISTERED. The request is approved automatically.
 
 The WSDL adds the services `getRandom`, `helloService`, `listPeople` and `personDetails`, all version `v1`, with the service URL `http://is:8080/example-adapter/Endpoint`.
 
-### 4.3 Grant Access Rights
+### A.5 Grant Access Rights
 
-`TestClient` must be registered ([3.6](#36-add-the-testclient-subsystem)) before you can find it here.
+`TestClient` must be registered ([A.2](#a2-add-the-testclient-subsystem-on-ss-mtc)) before you can find it here.
 
 1. In `TestService`, go to the **Service clients** tab and press **Add subject**.
 2. Search for `TestClient`, select `TEST:GOV:4321:TestClient` and press **Next**.
 3. Select all services and press **Add selected**.
 
-### 4.4 Add a REST Service
+### A.6 Add a REST Service
 
 This step needs internet access from `ss-moj`.
 
@@ -415,7 +581,7 @@ This step needs internet access from `ss-moj`.
 7. Select **Test client** (`TEST:GOV:4321:TestClient`) and press **Add selected**.
 8. Click **Close**.
 
-## 5. Test the Environment
+### A.7 Test the Example Services
 
 Run the requests from the repository root, see [Sending Requests](../README.md#sending-requests).
 List the services of `TestService`:
@@ -424,7 +590,7 @@ List the services of `TestService`:
 scripts/send-request.sh -d @requests/listMethods.xml --header "Content-Type: text/xml" -X POST http://ss-mtc:8080
 ```
 
-The response lists the services you added in [4.2](#42-add-the-soap-services).
+The response lists the services you added in [A.4](#a4-add-the-soap-services).
 
 Call `getRandom`:
 
@@ -442,9 +608,9 @@ scripts/send-request.sh -d @requests/helloService.xml --header "Content-Type: te
 
 The response contains "Hello Test! Greetings from adapter server!".
 
-### REST Service
+#### REST Service
 
-These calls test the `XRoadStatistics` REST service from step [4.4](#44-add-a-rest-service). They don't use request files.
+These calls test the `XRoadStatistics` REST service from step [A.6](#a6-add-a-rest-service). They don't use request files.
 
 List the X-Road instances that the statistics API knows about:
 
@@ -472,104 +638,4 @@ The response is the OpenAPI 3 description in YAML.
 
 With `-i`, curl also prints the response headers. The `x-road-client` and `x-road-service` headers show the identifiers the request used.
 
-If the response is an error about the client connection type, check that the connection type of `TestClient` is **HTTP** ([3.6](#36-add-the-testclient-subsystem)).
-
-## 6. Scenario: Identity Card Validation
-
-This section adds the business scenario of the pilot: **DNTT** (Direcção Nacional dos Transportes Terrestres, Ministry of Transport and Communications) checks whether an identity card (Bilhete de Identidade) is valid by asking **DNRN** (Direcção Nacional dos Registos e Notariado, Ministry of Justice) over X-Road.
-
-| Role | Organisation | Subsystem | Security Server |
-| --- | --- | --- | --- |
-| Service provider | DNRN, Ministry of Justice | `TEST:GOV:1234:DNRN` | `ss-moj` |
-| Service consumer | DNTT, Ministry of Transport and Communications | `TEST:GOV:4321:DNTT` | `ss-mtc` |
-
-The DNRN information system is the `dnrn` container, a mock register with fictional test data (see [`services/dnrn`](../services/dnrn/app.py)). Its service answers only whether a card is valid and when it expires; it never returns personal data. `ss-moj` reaches it at `http://dnrn:8080`.
-
-Complete sections [1](#1-central-server) to [3](#3-security-server-ss-mtc) first. Sections 4 and 5 are not needed for this scenario.
-
-### 6.1 Add the DNRN Subsystem on ss-moj
-
-1. On `ss-moj`, go to **Clients** and press **Add subsystem**.
-2. Select the member `TEST:GOV:1234` and enter:
-   * **Subsystem code**: `DNRN`
-   * **Subsystem name**: `Direcção Nacional dos Registos e Notariado`
-3. Keep **Register subsystem** ticked, press **Add** and confirm with **Yes**.
-
-Wait until `DNRN` is REGISTERED. The Central Server approves the request automatically.
-
-### 6.2 Publish the IdentityCard Service
-
-1. Open `DNRN`, go to the **Services** tab and press **Add REST**.
-2. Select **OpenAPI 3 Description** and enter:
-   * **URL**: `http://dnrn:8080/openapi.yaml`
-   * **Service Code**: `IdentityCard`
-3. Press **Add**, enable the service with its toggle and expand it with **>**.
-4. Check that the service URL of `IdentityCard` is `http://dnrn:8080/api`. It is taken from the OpenAPI description.
-
-### 6.3 Add the DNTT Subsystem on ss-mtc
-
-1. On `ss-mtc`, go to **Clients** and press **Add subsystem**.
-2. Select the member `TEST:GOV:4321` and enter:
-   * **Subsystem code**: `DNTT`
-   * **Subsystem name**: `Direcção Nacional dos Transportes Terrestres`
-3. Keep **Register subsystem** ticked, press **Add** and confirm with **Yes**.
-4. Wait until `DNTT` is REGISTERED.
-5. Open `DNTT`, go to the **Internal servers** tab and set **Connection type** to **HTTP**.
-
-The registration request travels through the management services on `ss-moj`. If it fails with `Client 'SUBSYSTEM:TEST/GOV/1234/MANAGEMENT' has no IS certificates`, **Verify TLS certificate** is still on for one of the management services; see step 5 of [2.7](#27-configure-the-management-services).
-
-### 6.4 Grant DNTT Access to IdentityCard
-
-1. On `ss-moj`, open `DNRN` and go to the **Service clients** tab.
-2. Press **Add subject**, search for `DNTT`, select `TEST:GOV:4321:DNTT` and press **Next**.
-3. Select `IdentityCard` and press **Add selected**.
-
-### 6.5 Run the Demonstration
-
-Open the portal at <http://localhost:8000>, go to **Live demo** and select **Live via X-Road**. When the path is configured, the mode shows **ready**. Enter a card number and press **Validate card**. The page acts as the DNTT information system: it sends a real request to `ss-mtc` and shows each step of the exchange, including the headers `ss-moj` added for DNRN.
-
-The same request from the command line:
-
-```bash
-scripts/send-request.sh -i -H 'X-Road-Client: TEST/GOV/4321/DNTT' 'http://ss-mtc:8080/r1/TEST/GOV/1234/DNRN/IdentityCard/v1/identity-cards/1002345674/validity'
-```
-
-The response is `HTTP/1.1 200 OK` with a JSON body such as `"valid": true, "status": "VALID"`, and the headers `x-road-id` and `x-road-request-hash`.
-
-The fictional test cards:
-
-| Card number | Result |
-| --- | --- |
-| `1002345674` | `VALID` |
-| `1003456785` | `VALID` |
-| `1004567895` | `EXPIRED` |
-| `1005678915` | `CANCELLED`, reported lost |
-| `1006789125` | `CANCELLED`, replaced by a newer card |
-| `1007891235` | `NOT_FOUND`: correct format, not in the register |
-| `1002345675` | `INVALID_NUMBER`: wrong check digit |
-
-Card numbers have 10 digits; the last one is a Luhn check digit.
-
-If the request fails, the error type tells you where it stopped:
-
-| Error | Fix |
-| --- | --- |
-| Access denied (`Server.ServerProxy.AccessDenied`) | Grant DNTT access, [6.4](#64-grant-dntt-access-to-identitycard). |
-| Unknown service or service disabled | Publish and enable `IdentityCard`, [6.2](#62-publish-the-identitycard-service). |
-| Client not registered or unknown member | Wait until `DNRN` and `DNTT` are REGISTERED, [6.1](#61-add-the-dnrn-subsystem-on-ss-moj) and [6.3](#63-add-the-dntt-subsystem-on-ss-mtc). |
-| Wrong connection type | Set the connection type of `DNTT` to HTTP, [6.3](#63-add-the-dntt-subsystem-on-ss-mtc). |
-| Service failed or network error | `ss-moj` cannot reach DNRN: `docker compose up -d dnrn`. |
-
-## 7. Cleanup
-
-To stop the environment without removing the resources:
-
-```bash
-docker compose stop
-```
-
-To remove the containers and all volumes, including the CA and its keys:
-
-```bash
-docker compose down -v
-```
+If the response is an error about the client connection type, check that the connection type of `TestClient` is **HTTP** ([A.2](#a2-add-the-testclient-subsystem-on-ss-mtc)).

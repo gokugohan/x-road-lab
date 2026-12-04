@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Government Data Exchange · X-Road Interoperability Pilot</title>
-  <meta name="description" content="X-Road interoperability pilot between the Ministry of Transport and Communications (DNTT) and the Ministry of Justice (DNRN): identity card validation.">
+  <meta name="description" content="X-Road interoperability pilot between the Ministry of Transport and Communications (DNTT) and the Ministry of Justice (DNRN): validation of identity cards, passports and criminal record certificates.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231e40af'/%3E%3Cpath d='M9 9l14 14M23 9L9 23' stroke='white' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="assets/style.css">
 </head>
@@ -37,7 +37,7 @@
       <div>
         <span class="eyebrow">Interoperability pilot · MTC ⇄ MOJ</span>
         <h1>Secure, trusted data exchange <em>between government institutions</em></h1>
-        <p>When a citizen applies for or renews a driver's license, DNTT must be sure the identity card (Bilhete de Identidade) is genuine and still valid.
+        <p>When a citizen applies for or renews a driver's license, DNTT must be sure the applicant's documents are genuine and still valid: identity card, passport, criminal record certificate.
           Instead of photocopies or phone calls, DNTT asks the authoritative register, DNRN, in real time over X-Road.</p>
         <div class="hero-actions">
           <a class="btn accent lg" href="#demo"><i data-icon="play"></i> Run the demonstration</a>
@@ -63,7 +63,7 @@
       <div class="section-head compact">
         <div>
           <span class="eyebrow">Business scenario</span>
-          <h2>Identity card validation for driver's license services</h2>
+          <h2>Document validation for driver's license services</h2>
         </div>
       </div>
       <div class="card usecase">
@@ -76,11 +76,12 @@
           <dl>
             <dt>Subsystem</dt><dd><code>TEST:GOV:4321:DNTT</code></dd>
             <dt>Security Server</dt><dd><code>ss-mtc</code></dd>
-            <dt>Needs</dt><dd>Is this identity card valid?</dd>
+            <dt>Needs</dt><dd>Is this document valid?</dd>
+            <dt>Application</dt><dd><a href="http://localhost:8100" target="_blank" rel="noopener">DNTT app</a> · Django REST framework</dd>
           </dl>
         </div>
         <div class="usecase-mid">
-          <span class="msg-chip req"><i data-icon="idcard"></i> Request: card number</span>
+          <span class="msg-chip req"><i data-icon="idcard"></i> Request: document number</span>
           <div class="exchange-line" aria-hidden="true"></div>
           <div class="exchange-label"><strong>X-Road</strong>signed · encrypted · logged · access-controlled</div>
           <span class="msg-chip res"><i data-icon="check"></i> Response: valid / invalid</span>
@@ -94,9 +95,34 @@
           <dl>
             <dt>Subsystem</dt><dd><code>TEST:GOV:1234:DNRN</code></dd>
             <dt>Security Server</dt><dd><code>ss-moj</code></dd>
-            <dt>Service</dt><dd><code>IdentityCard</code> (REST)</dd>
+            <dt>Services</dt><dd><code>IdentityCard</code>, <code>Passport</code>, <code>CriminalRecord</code> (REST)</dd>
+            <dt>Application</dt><dd><a href="http://localhost:8200" target="_blank" rel="noopener">DNRN app</a> · Node.js</dd>
             <dt>Shares</dt><dd>Validity and expiry only, no personal data</dd>
           </dl>
+        </div>
+      </div>
+    </section>
+
+    <section data-view="overview">
+      <div class="section-head compact">
+        <div>
+          <span class="eyebrow">The two applications</span>
+          <h2>See the exchange from both sides</h2>
+          <p class="section-lead">Open both side by side and validate a document in the DNTT app: the DNRN app shows the same request arrive at the same moment.</p>
+        </div>
+      </div>
+      <div class="grid grid-2">
+        <div class="card svc">
+          <div class="svc-head"><div class="svc-title"><span class="svc-icon"><i data-icon="car"></i></span><div><h3>DNTT app</h3><div class="role">Service consumer · Ministry of Transport and Communications</div></div></div><span class="status checking" data-app-status="dntt-app">checking</span></div>
+          <p class="role">An officer validates an identity card, passport or criminal record certificate. The packet travels through <code>ss-mtc</code> and <code>ss-moj</code>; click any of the nine steps to see its message.</p>
+          <dl><dt>Address</dt><dd><code>http://localhost:8100</code></dd><dt>Calls</dt><dd><code>ss-mtc</code> as <code>TEST:GOV:4321:DNTT</code></dd></dl>
+          <div><a class="btn primary" href="http://localhost:8100" target="_blank" rel="noopener"><i data-icon="external"></i> Open DNTT app</a></div>
+        </div>
+        <div class="card svc">
+          <div class="svc-head"><div class="svc-title"><span class="svc-icon"><i data-icon="database"></i></span><div><h3>DNRN app</h3><div class="role">Service provider · Ministry of Justice</div></div></div><span class="status checking" data-app-status="dnrn-app">checking</span></div>
+          <p class="role">Shows each request as it is received from <code>ss-moj</code>, checked against the register rule by rule, and returned. Its API is reachable only through X-Road.</p>
+          <dl><dt>Address</dt><dd><code>http://localhost:8200</code></dd><dt>Services</dt><dd><code>IdentityCard</code>, <code>Passport</code>, <code>CriminalRecord</code></dd></dl>
+          <div><a class="btn primary" href="http://localhost:8200" target="_blank" rel="noopener"><i data-icon="external"></i> Open DNRN app</a></div>
         </div>
       </div>
     </section>
@@ -106,20 +132,25 @@
       <div class="section-head compact">
         <div>
           <span class="eyebrow">Live demonstration</span>
-          <h2>Validate an identity card through X-Road</h2>
-          <p class="section-lead">This page acts as the DNTT information system and sends a real request: ss-mtc signs it, ss-moj verifies it and asks DNRN.</p>
+          <h2>Validate a document through X-Road</h2>
+          <p class="section-lead">This page acts as the DNTT information system and sends a real request: ss-mtc signs it, ss-moj verifies it and asks DNRN. Keep the <a href="http://localhost:8200" target="_blank" rel="noopener">DNRN app</a> open next to it to see the request arrive.</p>
         </div>
       </div>
 
       <div class="card demo">
         <form class="demo-toolbar" id="demo-form" autocomplete="off">
           <div class="field">
-            <label for="card-number">Identity card number (Bilhete de Identidade)</label>
-            <div class="input-row">
-              <input class="input" id="card-number" name="card" inputmode="numeric" maxlength="14" placeholder="10 digits" value="1002345674" aria-describedby="samples">
-              <button class="btn primary lg" id="run-btn" type="submit"><i data-icon="play"></i> Validate card</button>
+            <div class="mode-switch doc-switch" id="doc-switch" role="group" aria-label="Document">
+              <button type="button" data-doc="IdentityCard" aria-pressed="true">Identity card</button>
+              <button type="button" data-doc="Passport" aria-pressed="false">Passport</button>
+              <button type="button" data-doc="CriminalRecord" aria-pressed="false">Criminal record certificate</button>
             </div>
-            <div class="samples" id="samples"><span class="muted">Test cards:</span></div>
+            <label for="card-number" id="number-label">Identity card number (Bilhete de Identidade)</label>
+            <div class="input-row">
+              <input class="input" id="card-number" name="card" maxlength="30" placeholder="10 digits" value="1002345674" aria-describedby="samples" autocomplete="off" spellcheck="false">
+              <button class="btn primary lg" id="run-btn" type="submit"><i data-icon="play"></i> Validate</button>
+            </div>
+            <div class="samples" id="samples"><span class="muted">Test numbers:</span></div>
           </div>
           <div>
             <div class="mode-note" id="mode-note"></div>
@@ -166,13 +197,13 @@
               <div class="flow-node is provider" data-node="3">
                 <div class="node-box"><i data-icon="database"></i></div>
                 <div class="node-title">DNRN register</div>
-                <div class="node-sub">identity cards</div>
+                <div class="node-sub" id="register-sub">identity cards</div>
               </div>
             </div>
             <div class="zone-labels" aria-hidden="true">
               <span>MTC network</span><span class="xroad">X-Road · trusted exchange</span><span>MOJ network</span>
             </div>
-            <div class="step-caption" id="step-caption" aria-live="polite">Press <strong>Validate card</strong> to send a request.</div>
+            <div class="step-caption" id="step-caption" aria-live="polite">Press <strong>Validate</strong> to send a request.</div>
           </div>
           <div class="result" id="result" role="status"></div>
         </div>
@@ -184,7 +215,7 @@
             <div class="detail" id="detail" aria-live="polite">
               <div class="detail-empty">
                 <i data-icon="activity"></i>
-                <div><strong>No exchange yet.</strong><br>Press <em>Validate card</em>, then click any step to see its message.</div>
+                <div><strong>No exchange yet.</strong><br>Press <em>Validate</em>, then click any step to see its message.</div>
               </div>
             </div>
           </div>
@@ -314,7 +345,7 @@
           <div class="api-examples">
             <div class="api-fw" data-fw="http">
               <div class="api-ex"><div class="api-ex-label">Request your API receives from your Security Server</div><pre><code>GET /api/v1/identity-cards/1002345674/validity HTTP/1.1
-Host: dnrn:8080
+Host: dnrn-app:8080
 Accept: application/json
 X-Road-Client: TEST/GOV/4321/DNTT
 X-Road-UserId: dntt-officer-01
@@ -339,7 +370,7 @@ info:
   title: DNRN Identity Card Validation
   version: "1.0"
 servers:
-  - url: http://dnrn:8080/api
+  - url: http://dnrn-app:8080/api
 paths:
   /v1/identity-cards/{cardNumber}/validity:
     get:
@@ -1069,7 +1100,6 @@ var data = (string?)doc.Descendants(p + "data").FirstOrDefault();
   </footer>
   <div class="toast" id="toast"></div>
 
-  <script src="assets/i18n-tet.js"></script>
   <script src="assets/i18n.js"></script>
   <script src="assets/common.js"></script>
   <script src="assets/home.js"></script>
