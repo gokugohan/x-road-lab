@@ -1,14 +1,20 @@
-# X-Road 7 Workshop: Document Validation between DNTT and DNRN
+# X-Road 7 Interoperability Demo: Document Validation between DNTT and DNRN
 
-Before issuing or renewing a driver's license, DNTT (Direcção Nacional dos Transportes Terrestres, Ministry of Transport and Communications) checks with DNRN (Direcção Nacional dos Registos e Notariado, Ministry of Justice) whether the applicant's identity card, passport and criminal record certificate are valid, over X-Road.
+This project demonstrates **interoperability** between two government institutions: they exchange data securely over **X-Road**, without building a point-to-point integration between them.
 
-This repository is a local X-Road 7 test environment for that scenario, run with Docker Compose. It contains a Central Server, a test CA, two Security Servers and two information systems that exchange data through them: the DNTT app (service consumer) and the DNRN app (service provider). All data is fictional.
+**The scenario.** Before issuing or renewing a driver's license, DNTT (Direcção Nacional dos Transportes Terrestres, Ministry of Transport and Communications) asks DNRN (Direcção Nacional dos Registos e Notariado, Ministry of Justice) whether the applicant's identity card, passport and criminal record certificate are valid. DNRN answers with the status of the document only, never the holder's personal data.
+
+**The data exchange.** Neither system calls the other directly. The DNTT app (service consumer) sends its request to its own Security Server, `ss-mtc`. The request goes to DNRN's Security Server, `ss-moj`, which passes it to the DNRN app (service provider). Every message is signed, encrypted in transit and logged on both sides, and DNRN decides which member may call which service.
+
+**The X-Road ecosystem.** The environment is a complete small X-Road instance: a Central Server that keeps the list of members and their services, trust services (a test CA, OCSP and time-stamping) that certify each member, and one Security Server per institution. More ministries and institutions can join the same ecosystem later and use DNRN's services, or offer their own, in the same way. See [Production Requirements](docs/production-requirements.md) for how it grows.
+
+Everything runs locally with Docker Compose. All data is fictional.
 
 The setup follows the NIIS Knowledge Base article [How to Set Up a Local Test Environment Using Docker Compose](https://nordic-institute.atlassian.net/wiki/spaces/XRDKB/pages/281739671/How+to+Set+Up+a+Local+Test+Environment+Using+Docker+Compose) and adds pre-made configuration files, helper scripts and example requests.
 
 ## Prerequisites
 
-Running the workshop environment requires a computer that meets the following minimum requirements:
+Running the demonstration environment requires a computer that meets the following minimum requirements:
 
 - **CPU:** 4 vCPUs
 - **RAM:** 16 GB
@@ -27,13 +33,11 @@ The environment consists of the following containers, all attached to the bridge
 4. `ss-mtc`: Security Server for the service consumer (`niis/xroad-security-server-sidecar:7.8.3`).
 5. `dnrn-app`: DNRN app (Node.js, fictional data), the service provider information system on `ss-moj`. It offers the services `IdentityCard`, `Passport` and `CriminalRecord` (source in [`services/dnrn-app`](services/dnrn-app/README.md)). `ss-moj` reaches its API at `http://dnrn-app:8080`; its landing page, with a live view of the requests it receives, is at <http://localhost:8200>.
 6. `dntt-app`: DNTT app (Django REST framework), the service consumer information system on `ss-mtc`. It validates identity cards, passports and criminal record certificates with DNRN through `ss-mtc` and shows each exchange live (source in [`services/dntt-app`](services/dntt-app/README.md)), at <http://localhost:8100>.
-7. `portal`: workshop portal (`nginx:1.27-alpine`) at <http://localhost:8000>: the landing page with links to both apps, a live demo where the browser plays the DNTT system for all three documents, live server status and the documentation.
-
-The NIIS example information system `is` (test SOAP services such as `getRandom`) is commented out in [`compose.yaml`](compose.yaml) and not deployed. To use it, uncomment it and follow the [appendix of the Configuration Guide](docs/configuration-guide.md#appendix-example-information-system-optional).
+7. `portal`: demonstration portal (`nginx:1.27-alpine`) at <http://localhost:8000>: the landing page with links to both apps, a live demo where the browser plays the DNTT system for all three documents, live server status and the documentation.
 
 Configuration and data are stored in named volumes, so you can recreate the containers without losing their state. See [Volumes and Resetting](#volumes-and-resetting).
 
-![Workshop environment: Central Server, trust services, Security Servers ss-mtc and ss-moj, the DNTT and DNRN apps and the portal](docs/workshop-environment.svg)
+![Demonstration environment: Central Server, trust services, Security Servers ss-mtc and ss-moj, the DNTT and DNRN apps and the portal](docs/workshop-environment.svg)
 
 The diagram is drawn with the X-Road draw.io library. Its source is [`docs/workshop-environment.drawio`](docs/workshop-environment.drawio).
 
@@ -64,7 +68,7 @@ When the containers are running, configure the environment with the [Configurati
 
 ## Members and Subsystems
 
-The workshop builds the following X-Road instance `TEST`. Member classes are `COM` (Companies) and `GOV` (Government).
+The demonstration builds the following X-Road instance `TEST`. Member classes are `COM` (Companies) and `GOV` (Government).
 
 | Member name | Member identifier | Subsystem | Subsystem role | Security Server |
 | --- | --- | --- | --- | --- |
@@ -115,7 +119,7 @@ The user interfaces are available at:
 
 | Component | Address | Credentials |
 | --- | --- | --- |
-| Workshop portal and docs | <http://localhost:8000> | – |
+| Demonstration portal and docs | <http://localhost:8000> | – |
 | DNTT application (consumer) | <http://localhost:8100> | – |
 | DNRN register landing page (provider) | <http://localhost:8200> | – |
 | Central Server | <https://localhost:4000> | `xrd` / `secret` |
@@ -235,6 +239,8 @@ curl -H 'X-Road-Client: TEST/GOV/4321/DNTT' 'http://localhost:2080/r1/TEST/GOV/1
 
 The current directory is mounted as the working directory, so `-d @file.xml` works for files under it but not for paths such as `../file.xml`.
 
+More requests, with their responses, are in [Example Requests](docs/example-requests.md): the metaservices, the three documents and the X-Road errors.
+
 `requests/` contains SOAP example requests for the optional example information system `is` (see the [appendix of the Configuration Guide](docs/configuration-guide.md#appendix-example-information-system-optional)), from `TestClient` to `TestService`:
 
 * `getRandom.xml`: calls `getRandom`.
@@ -242,6 +248,8 @@ The current directory is mounted as the working directory, so `-d @file.xml` wor
 * `listMethods.xml`: calls the X-Road metaservice `listMethods`, which lists the services of `TestService`.
 
 ## Adding Your Own Services
+
+For a real deployment (hardware, sizing, network, high availability and how more ministries join), see [Production Requirements](docs/production-requirements.md). For the cost in US dollars, see [Budget Planning](docs/budget-planning.md) and the budget slides in the portal (`budget-deck.html`). The portal has a sizing calculator and a budget calculator under **Materials**.
 
 For rules on designing REST and SOAP services and clients that work in an X-Road ecosystem (identifiers, versioning, errors, descriptions, logging, and a compatibility checklist), see the [Service Development Guidelines](docs/service-development-guidelines.md).
 
@@ -262,9 +270,3 @@ docker compose down -v
 ## License
 
 This project is licensed under the MIT License. See [LICENSE](LICENSE).
-
-## Portal login details
-
-The portal shows the Security Server token PIN and UI login on its Environment tab.
-They are read from `portal/html/admin/settings.json`, which is not in the repository:
-copy `portal/html/admin/settings.example.json` to `settings.json` and fill in your values.
