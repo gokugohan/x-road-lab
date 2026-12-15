@@ -1014,3 +1014,34 @@ pre, code { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt
 .cert-problem { border: 1px solid var(--warn-bd); background: var(--warn-bg); color: var(--warn); border-radius: var(--radius-sm); padding: 9px 14px; margin-bottom: 10px; font-size: 13.5px; }
 .cert-api { font-size: 12.5px; margin: 12px 0 0; }
 @media (max-width: 900px) { .cert-kpis { grid-template-columns: 1fr 1fr; } }
+
+/* Live demo: document and applicant */
+.check-fields { display: grid; grid-template-columns: minmax(200px, 1.1fr) minmax(220px, 1.4fr) minmax(150px, .7fr) auto; gap: 12px; align-items: end; }
+.check-fields label { display: block; margin-bottom: 6px; }
+.check-fields #holder-name { font-family: var(--font); }
+@media (max-width: 1000px) { .check-fields { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .check-fields { grid-template-columns: 1fr; } }
+
+/* On the wire */
+.wire .mode-switch { margin-bottom: 14px; }
+.wire-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+.wire-col { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; display: flex; flex-direction: column; }
+.wire-col pre { margin: 0; border: 0; border-radius: 0; height: 400px; overflow: auto; font-size: 12px; line-height: 1.5; flex: 1; }
+.wire-col:not(.secret) pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.wire-col.secret pre { color: #fca5a5; }
+.wire-col mark { background: #fde047; color: #111827; border-radius: 2px; padding: 0 2px; }
+.wire-col .hx { color: #93a4bf; }
+.wire-note { margin: 0; padding: 8px 12px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.wire-search .found { color: var(--warn); font-weight: 600; }
+.wire-search .hidden-ok { color: var(--ok); font-weight: 600; }
+.wire-proof { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; font-size: 13.5px; }
+.wire-proof .icon { width: 18px; height: 18px; flex: none; color: var(--ok); }
+@media (max-width: 1100px) { .wire-grid { grid-template-columns: 1fr; } .wire-col pre { height: 260px; } }
+.demo-toolbar:has(.check-fields) { grid-template-columns: minmax(0, 1fr); }
+.demo-toolbar .mode-note { text-align: left; max-width: none; margin: 0; }
+.check-fields .input, .check-fields .btn { height: 42px; min-width: 0; width: 100%; }
+.check-fields .input { font-size: 15px; letter-spacing: 0; max-width: none; }
+.check-fields .btn { width: auto; justify-content: center; }
+.wire-col .log-head { margin: 0; padding: 10px 12px; }
+.checks li.no .icon { color: var(--bad); }
+@media (max-width: 560px) { .doc-switch { flex-wrap: wrap; } .wire-search td, .wire-search th { padding: 8px; } #wire-body .table-card { overflow-x: auto; } }

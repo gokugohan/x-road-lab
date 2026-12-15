@@ -5,7 +5,7 @@
 // for example P1000017. There is no check digit.
 
 const express = require('express');
-const { ISSUER, loadDataset, nowIso, today, transactionId } = require('../lib/documents');
+const { ISSUER, checkHandler, holderMatches, loadDataset, nowIso, today, transactionId } = require('../lib/documents');
 
 const { records: PASSPORTS, samples } = loadDataset('passports.json', 'passportNumber');
 
@@ -13,11 +13,12 @@ const STATUS_TEXT = {
   VALID: 'The passport is valid.',
   EXPIRED: 'The passport has expired.',
   CANCELLED: 'The passport has been canceled.',
+  HOLDER_MISMATCH: 'The name or date of birth does not match the holder of this document.',
   NOT_FOUND: 'No passport with this number exists in the register.',
   INVALID_NUMBER: 'The number is not a valid passport number (one letter and 7 digits).',
 };
 
-function validate(rawNumber, steps = []) {
+function validate(rawNumber, holder, steps = []) {
   const passportNumber = rawNumber.toUpperCase();
   const result = {
     passportNumber,
@@ -25,6 +26,7 @@ function validate(rawNumber, steps = []) {
     valid: false,
     status: null,
     statusDescription: null,
+    holderMatches: null, // null: not checked
     passportType: null,
     expiryDate: null,
     issuer: ISSUER,
@@ -40,8 +42,15 @@ function validate(rawNumber, steps = []) {
   } else if (!passport) {
     steps.push({ rule: 'Look up in the passport register', ok: false, detail: 'not found' });
     status = 'NOT_FOUND';
+  } else if (!holderMatches(passport, holder)) {
+    steps.push({ rule: 'Look up in the passport register', ok: true, detail: 'found' });
+    steps.push({ rule: 'Name and date of birth match the holder', ok: false });
+    status = 'HOLDER_MISMATCH';
+    result.holderMatches = false;
   } else {
-    steps.push({ rule: 'Look up in the passport register', ok: true, detail: passport.passportType.toLowerCase() });
+    steps.push({ rule: 'Look up in the passport register', ok: true, detail: 'found' });
+    steps.push({ rule: 'Name and date of birth match the holder', ok: true });
+    result.holderMatches = true;
     result.passportType = passport.passportType;
     result.expiryDate = passport.expiryDate;
     steps.push({ rule: 'Not canceled', ok: !passport.cancelled, detail: passport.reason });
@@ -61,21 +70,16 @@ function validate(rawNumber, steps = []) {
 }
 
 const router = express.Router();
-router.get('/v1/passports/:passportNumber/validity', (req, res) => {
-  const steps = [];
-  const result = validate(req.params.passportNumber, steps);
-  Object.assign(res.locals, { transactionId: result.transactionId, steps, result });
-  res.json(result);
-});
+router.post('/v2/passports/validity', checkHandler('passportNumber', validate));
 
 module.exports = {
   id: 'passport',
   xroadServiceCode: 'Passport',
   title: 'Passport validation (Passaporte)',
   openapi: 'passport.yaml',
-  path: '/v1/passports/{passportNumber}/validity',
-  summary: 'Is this passport valid?',
-  examplePath: '/v1/passports/P1000017/validity',
+  path: '/v2/passports/validity',
+  summary: 'Is this passport valid, and does it belong to this person?',
+  numberField: 'passportNumber',
   records: PASSPORTS.size,
   samples,
   router,

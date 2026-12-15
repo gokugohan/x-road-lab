@@ -7,6 +7,7 @@ const STATUS = {
   EXPIRED: ['warn', 'Expired'],
   CANCELLED: ['bad', 'Canceled'],
   REVOKED: ['bad', 'Revoked'],
+  HOLDER_MISMATCH: ['bad', 'Wrong person'],
   NOT_FOUND: ['warn', 'Not found'],
   INVALID_NUMBER: ['bad', 'Invalid number'],
 };
@@ -73,6 +74,10 @@ function caption(n, text, state) {
   el.innerHTML = `<span class="num">${n}</span>${esc(text)}`;
 }
 
+function bodyText(q) {
+  return [...Object.entries(q).filter(([k]) => k !== 'holder').map(([, v]) => v), q.holder.fullName, q.holder.dateOfBirth].join(' · ');
+}
+
 function detailHtml(r, stage) {
   const received = `
     <div class="src">1 · Received</div>
@@ -80,6 +85,7 @@ function detailHtml(r, stage) {
       <dt>From</dt><dd class="mono">${esc(r.client || 'not via X-Road')}</dd>
       <dt>Service</dt><dd class="mono">${esc(r.service || '–')}</dd>
       <dt>Request</dt><dd class="mono">${esc(r.method)} ${esc(r.path)}</dd>
+      ${r.request ? `<dt>Body</dt><dd class="mono">${esc(bodyText(r.request))} <span class="muted small">masked in the log</span></dd>` : ''}
       <dt>Message ID</dt><dd class="mono">${esc(r.headers['x-road-id'] || '–')}</dd>
       <dt>At</dt><dd class="mono">${esc(clock(r.receivedAt))}</dd>
     </dl>`;
@@ -197,7 +203,7 @@ function renderApi() {
   if (!index) return;
   $('#api-base').textContent = index.baseUrl;
   $('#api-header').textContent = index.xroadClientHeader;
-  $('#api-xroad').textContent = index.xroadBaseUrl + '/v1/…';
+  $('#api-xroad').textContent = index.xroadBaseUrl + '/v2/…';
   $('#api-index').textContent = 'GET ' + new URL('api/v1/', location.href).href;
   const counts = Object.fromEntries((overview?.services || []).map((s) => [s.xroadServiceCode, s.requests.viaXRoad]));
   $('#endpoints-body').innerHTML = index.endpoints.map((e) => `
@@ -216,7 +222,7 @@ function renderApi() {
       <td></td>
     </tr>`).join('');
   const first = index.endpoints[0];
-  $('#api-example').textContent = `curl -H '${index.xroadClientHeader}' \\\n     '${first.example}'`;
+  $('#api-example').textContent = `curl -H '${index.xroadClientHeader}' \\\n     -H 'Content-Type: application/json' \\\n     -d '${JSON.stringify(first.exampleBody)}' \\\n     '${first.xroadUrl}'`;
 }
 
 function renderTestData() {
@@ -226,7 +232,7 @@ function renderTestData() {
     `<button type="button" data-tab="${esc(s.id)}" class="${s.id === activeTab ? 'on' : ''}">${esc(s.xroadServiceCode)}</button>`).join('');
   const svc = overview.services.find((s) => s.id === activeTab);
   $('#test-body').innerHTML = svc.samples.map((x) =>
-    `<tr><td class="mono">${esc(x.number)}</td><td>${pill(x.status)}</td><td class="muted">${esc(x.detail || '')}</td></tr>`).join('');
+    `<tr><td class="mono">${esc(x.number)}</td><td>${esc(x.holder.fullName)}</td><td class="mono">${esc(x.holder.dateOfBirth)}</td><td>${pill(x.status)}</td><td class="muted">${esc(x.detail || '')}</td></tr>`).join('');
 }
 
 async function loadIndex() {

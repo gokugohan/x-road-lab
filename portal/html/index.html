@@ -146,12 +146,16 @@
               <button type="button" data-doc="Passport" aria-pressed="false">Passport</button>
               <button type="button" data-doc="CriminalRecord" aria-pressed="false">Criminal record certificate</button>
             </div>
-            <label for="card-number" id="number-label">Identity card number (Bilhete de Identidade)</label>
-            <div class="input-row">
-              <input class="input" id="card-number" name="card" maxlength="30" placeholder="10 digits" value="1002345674" aria-describedby="samples" autocomplete="off" spellcheck="false">
+            <div class="check-fields">
+              <div><label for="card-number" id="number-label">Identity card number (Bilhete de Identidade)</label>
+                <input class="input" id="card-number" name="card" maxlength="30" placeholder="10 digits" value="1002345674" aria-describedby="samples" autocomplete="off" spellcheck="false"></div>
+              <div><label for="holder-name">Applicant's full name</label>
+                <input class="input" id="holder-name" name="name" maxlength="200" placeholder="As printed on the document" value="Maria Exemplo da Costa" autocomplete="off" spellcheck="false"></div>
+              <div><label for="holder-birth">Date of birth</label>
+                <input class="input" id="holder-birth" name="birth" type="date" value="1990-04-12"></div>
               <button class="btn primary lg" id="run-btn" type="submit"><i data-icon="play"></i> Validate</button>
             </div>
-            <div class="samples" id="samples"><span class="muted">Test numbers:</span></div>
+            <div class="samples" id="samples"><span class="muted">Test data:</span></div>
           </div>
           <div>
             <div class="mode-note" id="mode-note"></div>
@@ -208,6 +212,18 @@
           </div>
           <div class="result" id="result" role="status"></div>
         </div>
+
+        <details class="messages wire" id="wire">
+          <summary><i data-icon="lock"></i> On the wire <span class="sum-desc">the real bytes of this exchange: readable inside each ministry, encrypted between them</span> <i data-icon="chevron" class="chev"></i></summary>
+          <div class="logs-body">
+            <div class="mode-switch" id="wire-side" role="group" aria-label="Direction">
+              <button type="button" data-side="request" aria-pressed="true">Request</button>
+              <button type="button" data-side="response" aria-pressed="false">Response</button>
+            </div>
+            <div id="wire-body"><p class="logs-empty">Run a validation to see the bytes that traveled.</p></div>
+            <p class="logs-note">Captured for this demo by a listener beside each Security Server. It holds no keys, so it cannot decrypt anything. The encrypted message is larger than the request because X-Road adds its signature and certificate status. In production, the connections inside each ministry should use HTTPS too.</p>
+          </div>
+        </details>
 
         <details class="messages" id="messages">
           <summary><i data-icon="list"></i> Messages step by step <span class="sum-desc">the exact request and response captured at each hop</span> <i data-icon="chevron" class="chev"></i></summary>
@@ -339,19 +355,24 @@
               <li>Describe it in an <strong>OpenAPI 3</strong> document. Consumers read it through X-Road with <code>getOpenAPI</code>.</li>
               <li>Add no API keys, tokens or logins: the Security Server has already checked the signature and the access right. Read the caller from <code>X-Road-Client</code>.</li>
               <li>Log <code>X-Road-Id</code> and <code>X-Road-UserId</code> with every request, so an audit can match your log with the Security Server logs.</li>
-              <li>Return only the data the consumer needs, with normal HTTP status codes and JSON errors.</li>
+              <li>Check the person, not only the number: ask for the holder's name and date of birth too, and answer whether they match. A number alone would confirm somebody else's document.</li>
+              <li>Take personal data in the request body (<code>POST</code>), never in the URL: URLs end up in logs.</li>
+              <li>Return only the data the consumer needs, with normal HTTP status codes and JSON errors. For a wrong person, return nothing about the document.</li>
               <li>Publish: your Security Server administrator adds the subsystem, adds the OpenAPI as a service with a service code (e.g. <code>IdentityCard</code>) and grants access to each consumer subsystem.</li>
             </ol>
           </div>
           <div class="api-examples">
             <div class="api-fw" data-fw="http">
-              <div class="api-ex"><div class="api-ex-label">Request your API receives from your Security Server</div><pre><code>GET /api/v1/identity-cards/1002345674/validity HTTP/1.1
+              <div class="api-ex"><div class="api-ex-label">Request your API receives from your Security Server</div><pre><code>POST /api/v2/identity-cards/validity HTTP/1.1
 Host: dnrn-app:8080
-Accept: application/json
+Content-Type: application/json
 X-Road-Client: TEST/GOV/4321/DNTT
 X-Road-UserId: dntt-officer-01
 X-Road-Id: TEST-96b0f3b9-7218-4a42-a779-96520ac8ca43
-X-Road-Request-Id: a84af5be-8d3d-491f-9ff0-46d30d674e6a</code></pre></div>
+X-Road-Request-Id: a84af5be-8d3d-491f-9ff0-46d30d674e6a
+
+{"cardNumber": "1002345674",
+ "holder": {"fullName": "Maria Exemplo da Costa", "dateOfBirth": "1990-04-12"}}</code></pre></div>
               <div class="api-ex"><div class="api-ex-label">Answer your API returns: plain JSON, the Security Server adds the X-Road headers</div><pre><code>HTTP/1.1 200 OK
 Content-Type: application/json; charset=utf-8
 
@@ -361,6 +382,7 @@ Content-Type: application/json; charset=utf-8
   "valid": true,
   "status": "VALID",
   "statusDescription": "The identity card is valid.",
+  "holderMatches": true,
   "expiryDate": "2030-06-30",
   "issuer": "DNRN - Direcção Nacional dos Registos e Notariado",
   "checkedAt": "2026-12-03T15:47:15Z",
@@ -369,18 +391,18 @@ Content-Type: application/json; charset=utf-8
               <div class="api-ex"><div class="api-ex-label">OpenAPI 3 description (excerpt of the DNRN contract)</div><pre><code>openapi: 3.0.3
 info:
   title: DNRN Identity Card Validation
-  version: "1.0"
+  version: "2.0"
 servers:
   - url: http://dnrn-app:8080/api
 paths:
-  /v1/identity-cards/{cardNumber}/validity:
-    get:
-      operationId: getIdentityCardValidity
-      parameters:
-        - name: cardNumber
-          in: path
-          required: true
-          schema: { type: string, example: "1002345674" }
+  /v2/identity-cards/validity:
+    post:
+      operationId: checkIdentityCard
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DocumentCheck" }
       responses:
         "200":
           content:
@@ -388,12 +410,24 @@ paths:
               schema: { $ref: "#/components/schemas/ValidationResult" }
 components:
   schemas:
+    DocumentCheck:
+      type: object
+      required: [cardNumber, holder]
+      properties:
+        cardNumber: { type: string, example: "1002345674" }
+        holder:
+          type: object
+          required: [fullName, dateOfBirth]
+          properties:
+            fullName: { type: string }
+            dateOfBirth: { type: string, format: date }
     ValidationResult:
       type: object
       required: [cardNumber, valid, status, checkedAt]
       properties:
         valid: { type: boolean }
-        status: { type: string, enum: [VALID, EXPIRED, CANCELLED, NOT_FOUND, INVALID_NUMBER] }
+        status: { type: string, enum: [VALID, EXPIRED, CANCELLED, HOLDER_MISMATCH, NOT_FOUND, INVALID_NUMBER] }
+        holderMatches: { type: boolean, nullable: true }
         expiryDate: { type: string, format: date, nullable: true }</code></pre></div>
             </div>
             <div class="api-fw" data-fw="laravel" hidden>
@@ -401,11 +435,18 @@ components:
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{Log, Route};
 
-// GET /api/v1/identity-cards/{number}/validity
+// POST /api/v2/identity-cards/validity
 // No Sanctum/Passport here: only the Security Server can reach this API (firewall),
 // and it has already checked the signature and the access right.
-Route::get('/v1/identity-cards/{number}/validity', function (Request $request, string $number) {
-    Log::info('identity card check', [                    // for the audit trail
+Route::post('/v2/identity-cards/validity', function (Request $request) {
+    $data = $request-&gt;validate([
+        'cardNumber'         =&gt; 'required|string|max:40',
+        'holder.fullName'    =&gt; 'required|string|max:200',
+        'holder.dateOfBirth' =&gt; 'required|date_format:Y-m-d',
+    ]);
+    $number = $data['cardNumber'];
+
+    Log::info('identity card check', [                    // audit trail, without the person
         'number'  =&gt; $number,
         'client'  =&gt; $request-&gt;header('X-Road-Client'),   // TEST/GOV/4321/DNTT
         'xroadId' =&gt; $request-&gt;header('X-Road-Id'),       // same ID as in both Security Server logs
@@ -413,6 +454,11 @@ Route::get('/v1/identity-cards/{number}/validity', function (Request $request, s
     ]);
 
     $card = IdentityCard::firstWhere('number', $number);
+
+    // belongsTo(): compares name (ignoring case and accents) and date of birth.
+    if ($card &amp;&amp; ! $card-&gt;belongsTo($data['holder'])) {      // nothing about the real holder
+        return response()-&gt;json(['cardNumber' =&gt; $number, 'valid' =&gt; false, 'status' =&gt; 'HOLDER_MISMATCH']);
+    }
 
     return response()-&gt;json([                            // only what the consumer needs
         'cardNumber' =&gt; $number,
@@ -426,26 +472,41 @@ Route::get('/v1/identity-cards/{number}/validity', function (Request $request, s
             </div>
             <div class="api-fw" data-fw="django" hidden>
               <div class="api-ex"><div class="api-ex-label" data-i18n-skip>Django · urls.py + views.py</div><pre><code># urls.py
-path("api/v1/identity-cards/&lt;str:number&gt;/validity", views.card_validity),
+path("api/v2/identity-cards/validity", views.card_validity),
 
 # views.py
+import json
 import logging
 from django.http import JsonResponse
-from django.views.decorators.http import require_GET
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
 from .models import IdentityCard
 
 log = logging.getLogger(__name__)
 
 # No token/session auth here: only the Security Server can reach this API (firewall),
 # and it has already checked the signature and the access right.
-@require_GET
-def card_validity(request, number):
+@csrf_exempt                                         # called by a server, not a browser
+@require_POST
+def card_validity(request):
+    try:
+        data = json.loads(request.body)
+        number, holder = data["cardNumber"], data["holder"]
+        name, birth_date = holder["fullName"], holder["dateOfBirth"]
+    except (ValueError, KeyError, TypeError):
+        return JsonResponse({"error": "INVALID_REQUEST"}, status=400)
+
+    # Audit trail, without the person.
     log.info("identity card check %s client=%s xroad_id=%s user=%s", number,
              request.headers.get("X-Road-Client"),   # TEST/GOV/4321/DNTT
              request.headers.get("X-Road-Id"),       # same ID as in both Security Server logs
              request.headers.get("X-Road-UserId"))   # official who asked (optional)
 
     card = IdentityCard.objects.filter(number=number).first()
+    # belongs_to(): compares name (ignoring case and accents) and date of birth.
+    if card and not card.belongs_to(name, birth_date):   # nothing about the real holder
+        return JsonResponse({"cardNumber": number, "valid": False, "status": "HOLDER_MISMATCH"})
+
     return JsonResponse({                            # only what the consumer needs
         "cardNumber": number,
         "valid": bool(card and card.is_valid()),
@@ -464,26 +525,34 @@ app.MapOpenApi();                              // served at /openapi/v1.json
 
 // No [Authorize] here: only the Security Server can reach this API (firewall),
 // and it has already checked the signature and the access right.
-app.MapGet("/api/v1/identity-cards/{number}/validity",
-    async (string number, HttpRequest req, CardDb db, ILogger&lt;Program&gt; log) =&gt;
+app.MapPost("/api/v2/identity-cards/validity",
+    async (DocumentCheck check, HttpRequest req, CardDb db, ILogger&lt;Program&gt; log) =&gt;
 {
     log.LogInformation("Card check {Number} client={Client} xroadId={XRoadId} user={User}",
-        number,
+        check.CardNumber,                          // the person is not logged
         req.Headers["X-Road-Client"].ToString(),   // TEST/GOV/4321/DNTT
         req.Headers["X-Road-Id"].ToString(),       // same ID as in both Security Server logs
         req.Headers["X-Road-UserId"].ToString());  // official who asked (optional)
 
-    var card = await db.Cards.FindAsync(number);
+    var card = await db.Cards.FindAsync(check.CardNumber);
+
+    // BelongsTo(): compares name (ignoring case and accents) and date of birth.
+    if (card is not null &amp;&amp; !card.BelongsTo(check.Holder))   // nothing about the real holder
+        return Results.Ok(new { cardNumber = check.CardNumber, valid = false, status = "HOLDER_MISMATCH" });
+
     return Results.Ok(new                          // only what the consumer needs
     {
-        cardNumber = number,
+        cardNumber = check.CardNumber,
         valid      = card?.IsValid ?? false,
         status     = card?.Status ?? "NOT_FOUND",
         expiryDate = card?.ExpiryDate.ToString("yyyy-MM-dd"),   // ISO 8601
     });
 });
 
-app.Run();</code></pre></div>
+app.Run();
+
+public record Holder(string FullName, DateOnly DateOfBirth);
+public record DocumentCheck(string CardNumber, Holder Holder);</code></pre></div>
             </div>
           </div>
         </div>
@@ -508,14 +577,18 @@ Accept: application/json
 
 {"service": [{"xroad_instance": "TEST", "member_class": "GOV", "member_code": "1234",
   "subsystem_code": "DNRN", "service_code": "IdentityCard", "service_type": "OPENAPI",
-  "endpoint_list": [{"method": "GET", "path": "/v1/identity-cards/*/validity"}]}]}
+  "endpoint_list": [{"method": "POST", "path": "/v2/identity-cards/validity"}]}]}
 
 GET /r1/TEST/GOV/1234/DNRN/getOpenAPI?serviceCode=IdentityCard   → the OpenAPI contract</code></pre></div>
-              <div class="api-ex"><div class="api-ex-label">2 · Call the service through your own Security Server</div><pre><code>GET /r1/TEST/GOV/1234/DNRN/IdentityCard/v1/identity-cards/1002345674/validity HTTP/1.1
+              <div class="api-ex"><div class="api-ex-label">2 · Call the service through your own Security Server</div><pre><code>POST /r1/TEST/GOV/1234/DNRN/IdentityCard/v2/identity-cards/validity HTTP/1.1
 Host: ss-mtc:8080
 X-Road-Client: TEST/GOV/4321/DNTT
 X-Road-UserId: dntt-officer-01
+Content-Type: application/json
 Accept: application/json
+
+{"cardNumber": "1002345674",
+ "holder": {"fullName": "Maria Exemplo da Costa", "dateOfBirth": "1990-04-12"}}
 
       /r1 / instance / class / member / subsystem / service code / path from the OpenAPI</code></pre></div>
               <div class="api-ex"><div class="api-ex-label">3 · Answer</div><pre><code>HTTP/1.1 200 OK
@@ -531,6 +604,7 @@ X-Road-Request-Hash: Nn8bmZx1RqmV6Ddankkt5NpDinu78hQgj2V6ISICUqZY5…
   "valid": true,
   "status": "VALID",
   "statusDescription": "The identity card is valid.",
+  "holderMatches": true,
   "expiryDate": "2030-06-30",
   "issuer": "DNRN - Direcção Nacional dos Registos e Notariado",
   "checkedAt": "2026-12-03T15:47:15Z",
@@ -561,7 +635,10 @@ $response = Http::baseUrl(config('services.xroad.url'))
     ])
     -&gt;acceptJson()
     -&gt;timeout(30)
-    -&gt;get("/r1/{$service}/v1/identity-cards/{$number}/validity");
+    -&gt;post("/r1/{$service}/v2/identity-cards/validity", [
+        'cardNumber' =&gt; $number,
+        'holder'     =&gt; ['fullName' =&gt; $fullName, 'dateOfBirth' =&gt; $dateOfBirth],   // 1990-04-12
+    ]);
 
 if ($response-&gt;header('X-Road-Error')) {                    // refused by X-Road itself
     throw new RuntimeException($response-&gt;json('message'));
@@ -580,9 +657,11 @@ from django.conf import settings
 
 SERVICE = "TEST/GOV/1234/DNRN/IdentityCard"
 
-def check_identity_card(number, officer):
-    r = requests.get(
-        f"{settings.XROAD_SS_URL}/r1/{SERVICE}/v1/identity-cards/{number}/validity",
+def check_identity_card(number, full_name, birth_date, officer):
+    r = requests.post(
+        f"{settings.XROAD_SS_URL}/r1/{SERVICE}/v2/identity-cards/validity",
+        json={"cardNumber": number,
+              "holder": {"fullName": full_name, "dateOfBirth": birth_date.isoformat()}},
         headers={
             "X-Road-Client": settings.XROAD_CLIENT,
             "X-Road-UserId": officer.username,       # official who asks
@@ -610,10 +689,14 @@ public class DnrnClient(HttpClient http)
 {
     const string Service = "TEST/GOV/1234/DNRN/IdentityCard";
 
-    public async Task&lt;(CardValidity Result, string? XRoadId)&gt; CheckAsync(string number, string officer)
+    public async Task&lt;(CardValidity Result, string? XRoadId)&gt; CheckAsync(
+        string number, string fullName, DateOnly dateOfBirth, string officer)
     {
-        using var req = new HttpRequestMessage(HttpMethod.Get,
-            $"/r1/{Service}/v1/identity-cards/{number}/validity");
+        using var req = new HttpRequestMessage(HttpMethod.Post,
+            $"/r1/{Service}/v2/identity-cards/validity")
+        {
+            Content = JsonContent.Create(new { cardNumber = number, holder = new { fullName, dateOfBirth } }),
+        };
         req.Headers.Add("X-Road-UserId", officer);                    // official who asks
         req.Headers.Accept.ParseAdd("application/json");
 

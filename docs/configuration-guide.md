@@ -354,14 +354,14 @@ If the request stays pending, open it in **Management Requests** on the Central 
 
 ## 4. Service Provider: DNRN on `ss-moj`
 
-The workshop scenario: **DNTT** (Direcção Nacional dos Transportes Terrestres, Ministry of Transport and Communications) checks whether an applicant's documents are valid by asking **DNRN** (Direcção Nacional dos Registos e Notariado, Ministry of Justice) over X-Road: identity card (Bilhete de Identidade), passport and criminal record certificate. Each document is a separate service.
+The workshop scenario: **DNTT** (Direcção Nacional dos Transportes Terrestres, Ministry of Transport and Communications) checks whether an applicant's documents are valid, and belong to the applicant, by asking **DNRN** (Direcção Nacional dos Registos e Notariado, Ministry of Justice) over X-Road: identity card (Bilhete de Identidade), passport and criminal record certificate. Each document is a separate service.
 
 | Role | Organization | Subsystem | Security Server | Information system |
 | --- | --- | --- | --- | --- |
 | Service provider | DNRN, Ministry of Justice | `TEST:GOV:1234:DNRN` | `ss-moj` | `dnrn-app` (Node.js), <http://localhost:8200> |
 | Service consumer | DNTT, Ministry of Transport and Communications | `TEST:GOV:4321:DNTT` | `ss-mtc` | `dntt-app` (Django REST framework), <http://localhost:8100> |
 
-The DNRN app uses fictional test data. Its services return only the status of a document and its dates, never personal data. `ss-moj` reaches its API at `http://dnrn-app:8080`; the API is not published on the host, so other systems can reach it only through X-Road. See [`services/dnrn-app`](../services/dnrn-app/README.md) and [`services/dntt-app`](../services/dntt-app/README.md).
+The DNRN app uses fictional test data. The request has the document number, the holder's full name and date of birth; the services return only whether they match, the status of the document and its dates, never personal data. `ss-moj` reaches its API at `http://dnrn-app:8080`; the API is not published on the host, so other systems can reach it only through X-Road. See [`services/dnrn-app`](../services/dnrn-app/README.md) and [`services/dntt-app`](../services/dntt-app/README.md).
 
 ### 4.1 Add the DNRN Subsystem
 
@@ -388,6 +388,8 @@ Each DNRN service is published separately, so each consumer gets access only to 
 
 3. Enable each service with its toggle and expand it with **>**.
 4. Check that the service URL of each service is `http://dnrn-app:8080/api`. It is taken from the OpenAPI description.
+
+If the services were published before version 2 of their description (when the request had only a number), press **Refresh** on each one, so `ss-moj` reads the new endpoints. Calls work without it, because access is granted to the whole service, but `listMethods` and `getOpenAPI` would still show the old description.
 
 The DNRN app lists the same services, with their endpoints, on its **API** page: <http://localhost:8200/#api>.
 
@@ -419,7 +421,7 @@ DNTT needs only the identity card service, so it gets access to `IdentityCard` a
 
 1. Open the DNRN app at <http://localhost:8200> in one window. Its **Live** page waits for requests.
 2. Open the DNTT app at <http://localhost:8100> in a second window, side by side.
-3. In the DNTT app, choose **Identity card**, enter a card number (or press a test number) and press **Validate**.
+3. In the DNTT app, choose **Identity card**, enter the card number, full name and date of birth of the applicant (or press one of the test data buttons) and press **Validate**. Try **Valid** and then **Wrong person**: the same card number, presented by somebody else.
 
 The DNTT app shows the message travel in nine steps from the DNTT app through `ss-mtc` and `ss-moj` to the DNRN app and back, then DNRN's answer. The step list below it is filled with the times that `ss-mtc`, `ss-moj` and DNRN recorded for the same X-Road message ID: this is the proof that the request went through both Security Servers. The Security Server records are read through X-Road with the metaservice `getSecurityServerOperationalData` and arrive a few seconds after the exchange.
 
@@ -427,21 +429,24 @@ Click a step to see the data at that point: the HTTP request DNTT sent, the oper
 
 At the same time, the **Live** page of the DNRN app shows the request as it is received from `ss-moj`, checked against the register rule by rule, and returned. Both apps follow the same timeline, so the packet reaches DNRN on both screens at the same moment. The real exchange takes a few hundred milliseconds; the animation slows it down to about nine seconds.
 
-The workshop portal has the same demonstration: on <http://localhost:8000/#demo> the browser plays the DNTT system and sends the request through `ss-mtc`. It offers the same three documents, and the DNRN **Live** page follows it in the same way.
+The workshop portal has the same demonstration: on <http://localhost:8300/#demo> the browser plays the DNTT system and sends the request through `ss-mtc`. It offers the same three documents, and the DNRN **Live** page follows it in the same way. Open **On the wire** there to show the encrypted data: the request is readable from DNTT to `ss-mtc` and from `ss-moj` to DNRN, but between the Security Servers it is only unreadable bytes, the same at both ends.
 
 The **Passport** and **Criminal record certificate** choices call the services `Passport` and `CriminalRecord`. DNTT has no access to them (5.2), so `ss-moj` refuses the request at step 4 with `access_denied` and the request never reaches DNRN. See [6.3](#63-see-access-control-per-service).
 
 The fictional test cards:
 
-| Card number | Result |
-| --- | --- |
-| `1002345674` | `VALID` |
-| `1003456785` | `VALID` |
-| `1004567895` | `EXPIRED` |
-| `1005678915` | `CANCELLED`, reported lost |
-| `1006789125` | `CANCELLED`, replaced by a newer card |
-| `1007891235` | `NOT_FOUND`: correct format, not in the register |
-| `1002345675` | `INVALID_NUMBER`: wrong check digit |
+| Card number | Full name | Date of birth | Result |
+| --- | --- | --- | --- |
+| `1002345674` | Maria Exemplo da Costa | 1990-04-12 | `VALID` |
+| `1002345674` | João Exemplo Soares | 1985-09-30 | `HOLDER_MISMATCH`: the card belongs to somebody else |
+| `1003456785` | João Exemplo Soares | 1985-09-30 | `VALID` |
+| `1004567895` | Ana Exemplo Pereira | 1978-01-22 | `EXPIRED` |
+| `1005678915` | José Exemplo Martins | 1995-07-03 | `CANCELLED`, reported lost |
+| `1006789125` | Teresa Exemplo Guterres | 2001-12-18 | `CANCELLED`, replaced by a newer card |
+| `1007891235` | any | any | `NOT_FOUND`: correct format, not in the register |
+| `1002345675` | any | any | `INVALID_NUMBER`: wrong check digit |
+
+DNRN ignores case, accents and extra spaces in the name. When the person does not match, it answers only `HOLDER_MISMATCH`: not which field is wrong, and nothing else about the document.
 
 Card numbers have 10 digits; the last one is a Luhn check digit. The **Test data** page of the DNRN app lists the test numbers of every service.
 
@@ -450,7 +455,10 @@ Card numbers have 10 digits; the last one is a Luhn check digit. The **Test data
 The same request without the DNTT app:
 
 ```bash
-scripts/send-request.sh -i -H 'X-Road-Client: TEST/GOV/4321/DNTT' 'http://ss-mtc:8080/r1/TEST/GOV/1234/DNRN/IdentityCard/v1/identity-cards/1002345674/validity'
+scripts/send-request.sh -i -H 'X-Road-Client: TEST/GOV/4321/DNTT' \
+  -H 'Content-Type: application/json' \
+  -d '{"cardNumber": "1002345674", "holder": {"fullName": "Maria Exemplo da Costa", "dateOfBirth": "1990-04-12"}}' \
+  'http://ss-mtc:8080/r1/TEST/GOV/1234/DNRN/IdentityCard/v2/identity-cards/validity'
 ```
 
 The response is `HTTP/1.1 200 OK` with a JSON body such as `"valid": true, "status": "VALID"`, and the headers `x-road-id` and `x-road-request-hash`. The request also appears on the **Live** page of the DNRN app.
@@ -460,7 +468,7 @@ Both apps list their API endpoints on their **API** page and as JSON at `GET /ap
 To validate a document through the DNTT app's own API:
 
 ```bash
-curl -X POST http://localhost:8100/api/v1/document-checks/      -H 'Content-Type: application/json'      -d '{"documentType": "PASSPORT", "documentNumber": "P1000017"}'
+curl -X POST http://localhost:8100/api/v1/document-checks/      -H 'Content-Type: application/json'      -d '{"documentType": "PASSPORT", "documentNumber": "P1000017", "fullName": "Maria Exemplo da Costa", "dateOfBirth": "1990-04-12"}'
 ```
 
 ### 6.3 See Access Control per Service
@@ -468,7 +476,10 @@ curl -X POST http://localhost:8100/api/v1/document-checks/      -H 'Content-Type
 DNTT has access to `IdentityCard` only. Ask for a passport:
 
 ```bash
-scripts/send-request.sh -i -H 'X-Road-Client: TEST/GOV/4321/DNTT' 'http://ss-mtc:8080/r1/TEST/GOV/1234/DNRN/Passport/v1/passports/P1000017/validity'
+scripts/send-request.sh -i -H 'X-Road-Client: TEST/GOV/4321/DNTT' \
+  -H 'Content-Type: application/json' \
+  -d '{"passportNumber": "P1000017", "holder": {"fullName": "Maria Exemplo da Costa", "dateOfBirth": "1990-04-12"}}' \
+  'http://ss-mtc:8080/r1/TEST/GOV/1234/DNRN/Passport/v2/passports/validity'
 ```
 
 `ss-moj` refuses the request with an access denied error before it reaches DNRN, so nothing appears on the DNRN **Live** page. In the DNTT app and the portal demo, choose **Passport**: the packet stops at step 4, `ss-moj`.

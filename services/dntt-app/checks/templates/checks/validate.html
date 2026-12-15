@@ -12,17 +12,27 @@
         <label class="{% if key == doc_type %}on{% endif %}"><input type="radio" name="document_type" value="{{ key }}" {% if key == doc_type %}checked{% endif %}>{{ d.label }}</label>
         {% endfor %}
       </div>
-      <label for="document_number" id="number-label">{{ doc.number_label }}</label>
-      <div class="row">
-        <input class="input" id="document_number" name="document_number" autocomplete="off" spellcheck="false"
-               maxlength="30" placeholder="{{ doc.placeholder }}" style="flex:1;min-width:180px;max-width:420px"
-               value="{{ number }}" autofocus>
+      <div class="fields">
+        <div>
+          <label for="document_number" id="number-label">{{ doc.number_label }}</label>
+          <input class="input" id="document_number" name="document_number" autocomplete="off" spellcheck="false"
+                 maxlength="30" placeholder="{{ doc.placeholder }}" value="{{ number }}" autofocus required>
+        </div>
+        <div class="wide">
+          <label for="full_name">Full name</label>
+          <input class="input" id="full_name" name="full_name" autocomplete="off" spellcheck="false"
+                 maxlength="200" placeholder="As printed on the document" value="{{ full_name }}" required>
+        </div>
+        <div>
+          <label for="birth_date">Date of birth</label>
+          <input class="input" id="birth_date" name="birth_date" type="date" value="{{ birth_date }}" required>
+        </div>
         <button class="btn" type="submit" id="validate-btn">Validate</button>
       </div>
       <div class="help"><span id="number-help">{{ doc.help }}</span> X-Road service <code id="service-id">{{ documents|get:doc_type|get:"service" }}</code></div>
-      <div class="field-error" id="number-error" {% if not form.document_number.errors %}hidden{% endif %}>{{ form.document_number.errors.0|default:"" }}</div>
-      <div class="chips"><span class="muted small">Test numbers:</span>
-        {% for key, d in documents.items %}{% for n in d.samples %}<button type="button" class="chip" data-type="{{ key }}" data-number="{{ n }}" {% if key != doc_type %}hidden{% endif %}>{{ n }}</button>{% endfor %}{% endfor %}
+      <div class="field-error" id="number-error" {% if not form.errors %}hidden{% endif %}>{% for f, errs in form.errors.items %}{{ errs.0 }} {% endfor %}</div>
+      <div class="chips"><span class="muted small">Test data:</span>
+        {% for key, d in documents.items %}{% for x in d.samples %}<button type="button" class="chip" data-type="{{ key }}" data-number="{{ x.number }}" data-name="{{ x.full_name }}" data-birth="{{ x.birth_date }}" title="{{ x.number }} · {{ x.full_name }} · {{ x.birth_date }}" {% if key != doc_type %}hidden{% endif %}>{{ x.note|capfirst }}</button>{% endfor %}{% endfor %}
       </div>
     </form>
   </div>
@@ -58,11 +68,12 @@
     <div class="flow-side" id="result">
       {% if check %}
         <div class="result {{ check.tone }}">
-          <h3>{% if check.is_exchange_error %}Request failed{% elif check.valid %}{{ check.document.label }} is valid{% else %}{{ check.document.label }} is not valid{% endif %}</h3>
+          <h3>{% if check.is_exchange_error %}Request failed{% elif check.valid %}{{ check.document.label }} is valid{% else %}{% if check.outcome == "HOLDER_MISMATCH" %}Not this person's document{% else %}{{ check.document.label }} is not valid{% endif %}{% endif %}</h3>
           {% if fix %}<p>{{ fix }}</p>{% endif %}
         </div>
         <dl class="kv">
           <dt>Number</dt><dd class="mono">{{ check.document_number }}</dd>
+          {% if check.full_name %}<dt>Applicant</dt><dd>{{ check.full_name }}</dd><dt>Date of birth</dt><dd>{{ check.birth_date|date:"Y-m-d" }}</dd>{% endif %}
           <dt>Status</dt><dd><span class="pill {{ check.tone }}">{{ labels|get:check.outcome }}</span></dd>
           {% if check.expiry_date %}<dt>Valid until</dt><dd>{{ check.expiry_date|date:"Y-m-d" }}</dd>{% endif %}
           {% if check.reason %}<dt>Reason</dt><dd>{{ check.reason }}</dd>{% endif %}

@@ -47,7 +47,9 @@ def validate(request):
     if request.method == "POST":
         form = DocumentForm(request.POST)
         if form.is_valid():
-            check = validate_document(form.cleaned_data["document_type"], form.cleaned_data["document_number"])
+            data = form.cleaned_data
+            check = validate_document(data["document_type"], data["document_number"],
+                                      data["full_name"], data["birth_date"])
             # Post/redirect/get, so a page reload does not send the request again.
             return redirect(f"{reverse('validate')}?check={check.pk}")
     else:
@@ -60,11 +62,13 @@ def validate(request):
     if form.is_bound:
         doc_type = form.data.get("document_type") if form.data.get("document_type") in DNRN_SERVICES else DEFAULT_TYPE
         number = form.data.get("document_number", "")
+        full_name, birth_date = form.data.get("full_name", ""), form.data.get("birth_date", "")
     elif check:
         doc_type, number = check.document_type, check.document_number
+        full_name, birth_date = check.full_name, check.birth_date.isoformat() if check.birth_date else ""
     else:
         doc_type = request.GET.get("type") if request.GET.get("type") in DNRN_SERVICES else DEFAULT_TYPE
-        number = ""
+        number = full_name = birth_date = ""
 
     return render(request, "checks/validate.html", {
         "form": form,
@@ -75,6 +79,8 @@ def validate(request):
         "doc_type": doc_type,
         "doc": DNRN_SERVICES[doc_type],
         "number": number,
+        "full_name": full_name,
+        "birth_date": birth_date,
     })
 
 
@@ -111,8 +117,9 @@ class DocumentCheckViewSet(mixins.CreateModelMixin, mixins.ListModelMixin,
                            mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     """Document checks made by DNTT with DNRN over X-Road.
 
-    POST {"documentType": "PASSPORT", "documentNumber": "P1000017"} validates
-    a document now and stores the result. GET lists earlier checks, newest first.
+    POST {"documentType": "PASSPORT", "documentNumber": "P1000017",
+    "fullName": "...", "dateOfBirth": "YYYY-MM-DD"} validates a document and its
+    holder now and stores the result. GET lists earlier checks, newest first.
     """
 
     queryset = DocumentCheck.objects.all()
@@ -126,7 +133,9 @@ class DocumentCheckViewSet(mixins.CreateModelMixin, mixins.ListModelMixin,
     def create(self, request, *args, **kwargs):
         req = DocumentCheckRequestSerializer(data=request.data)
         req.is_valid(raise_exception=True)
-        check = validate_document(req.validated_data["documentType"], req.validated_data["documentNumber"])
+        data = req.validated_data
+        check = validate_document(data["documentType"], data["documentNumber"],
+                                  data["fullName"], data["dateOfBirth"])
         code = status.HTTP_502_BAD_GATEWAY if check.is_exchange_error else status.HTTP_201_CREATED
         return Response(DocumentCheckSerializer(check).data, status=code)
 

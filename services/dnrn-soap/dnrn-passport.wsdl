@@ -23,6 +23,18 @@
                 <xsd:appinfo><xrd:title xml:lang="en">Passport number</xrd:title></xsd:appinfo>
               </xsd:annotation>
             </xsd:element>
+            <xsd:element name="fullName" type="xsd:string">
+              <xsd:annotation>
+                <xsd:documentation>Full name of the person who presented the passport. Case, accents and extra spaces are ignored.</xsd:documentation>
+                <xsd:appinfo><xrd:title xml:lang="en">Full name</xrd:title></xsd:appinfo>
+              </xsd:annotation>
+            </xsd:element>
+            <xsd:element name="dateOfBirth" type="xsd:date">
+              <xsd:annotation>
+                <xsd:documentation>Date of birth of the person who presented the passport.</xsd:documentation>
+                <xsd:appinfo><xrd:title xml:lang="en">Date of birth</xrd:title></xsd:appinfo>
+              </xsd:annotation>
+            </xsd:element>
           </xsd:sequence>
         </xsd:complexType>
       </xsd:element>
@@ -38,6 +50,7 @@
                   <xsd:enumeration value="VALID"/>
                   <xsd:enumeration value="EXPIRED"/>
                   <xsd:enumeration value="CANCELLED"/>
+                  <xsd:enumeration value="HOLDER_MISMATCH"/>
                   <xsd:enumeration value="NOT_FOUND"/>
                   <xsd:enumeration value="INVALID_NUMBER"/>
                 </xsd:restriction>
@@ -84,7 +97,7 @@
     <wsdl:operation name="getPassportValidity">
       <soap:operation soapAction="" style="document"/>
       <!-- X-Road: the service version, part of the service ID -->
-      <xrd:version>v1</xrd:version>
+      <xrd:version>v2</xrd:version>
       <wsdl:input>
         <soap:body parts="body" use="literal"/>
         <soap:header message="tns:requestheader" part="client" use="literal"/>

@@ -1,27 +1,29 @@
 openapi: 3.0.3
 info:
   title: DNRN Criminal Record Certificate Verification
-  version: "1.0"
+  version: "2.0"
   description: >
     Verifies a criminal record certificate (Certificado de Registo Criminal)
-    that a citizen presented: whether DNRN issued it, whether it is still
-    within its 90-day validity period and what it states. Returns no other
-    personal data. Workshop mock with fictional test data.
+    that a citizen presented: whether DNRN issued it to this person, whether it
+    is still within its 90-day validity period and what it states. What it
+    states is returned only when the holder matches. Workshop mock with
+    fictional test data.
 servers:
   - url: http://dnrn-app:8080/api
 paths:
-  /v1/criminal-record-certificates/{certificateNumber}/verification:
-    get:
+  /v2/criminal-record-certificates/verification:
+    post:
       operationId: verifyCriminalRecordCertificate
-      summary: Verify a criminal record certificate
-      parameters:
-        - name: certificateNumber
-          in: path
-          required: true
-          description: Certificate number in the format RC-YYYY-NNNNNN.
-          schema:
-            type: string
-            example: "RC-2026-000412"
+      summary: Verify a criminal record certificate and its holder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DocumentCheck"
+            example:
+              certificateNumber: "RC-2026-000412"
+              holder: { fullName: "Maria Exemplo da Costa", dateOfBirth: "1990-04-12" }
       responses:
         "200":
           description: Verification result
@@ -29,8 +31,27 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CertificateVerificationResult"
+        "400":
+          description: A field is missing or malformed
 components:
   schemas:
+    DocumentCheck:
+      type: object
+      required: [certificateNumber, holder]
+      properties:
+        certificateNumber:
+          type: string
+          description: Certificate number in the format RC-YYYY-NNNNNN.
+        holder:
+          type: object
+          description: The person who presented the document.
+          required: [fullName, dateOfBirth]
+          properties:
+            fullName:
+              type: string
+              maxLength: 200
+              description: Full name as printed on the document. Case, accents and extra spaces are ignored.
+            dateOfBirth: { type: string, format: date }
     CertificateVerificationResult:
       type: object
       required: [certificateNumber, valid, status, checkedAt]
@@ -40,8 +61,12 @@ components:
         valid: { type: boolean }
         status:
           type: string
-          enum: [VALID, EXPIRED, REVOKED, NOT_FOUND, INVALID_NUMBER]
+          enum: [VALID, EXPIRED, REVOKED, HOLDER_MISMATCH, NOT_FOUND, INVALID_NUMBER]
         statusDescription: { type: string }
+        holderMatches:
+          type: boolean
+          nullable: true
+          description: Whether name and date of birth match the register. null when there was nothing to compare. When false, no other detail of the document is returned.
         issueDate: { type: string, format: date, nullable: true }
         validUntil: { type: string, format: date, nullable: true }
         purpose: { type: string, nullable: true }

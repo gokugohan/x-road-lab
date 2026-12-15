@@ -1,4 +1,5 @@
 import re
+from datetime import date
 
 from django import forms
 from django.core.exceptions import ValidationError
@@ -12,16 +13,38 @@ def clean_number(value):
 
 
 def check_number(document_type, number):
-    """Only the shape is checked here (allowed characters, sensible length),
-    so the number cannot change the request path. Whether the number itself
-    is correct, including its check digit, is for DNRN to decide."""
+    """Only the shape is checked here (allowed characters, sensible length).
+    Whether the number itself is correct, including its check digit, is for
+    DNRN to decide."""
     if not re.fullmatch(DNRN_SERVICES[document_type]["pattern"], number):
         raise ValidationError(f"This is not a {DNRN_SERVICES[document_type]['number_label'].lower()}.", code="format")
+
+
+def clean_name(value):
+    """One space between words; DNRN ignores case and accents."""
+    name = " ".join(str(value or "").split())
+    if not any(ch.isalpha() for ch in name):
+        raise ValidationError("Enter the full name as printed on the document.", code="name")
+    return name
+
+
+def check_birth_date(value):
+    if value > date.today():
+        raise ValidationError("The date of birth is in the future.", code="future")
+    return value
 
 
 class DocumentForm(forms.Form):
     document_type = forms.ChoiceField(choices=CHOICES, initial=DEFAULT_TYPE)
     document_number = forms.CharField(max_length=30)
+    full_name = forms.CharField(max_length=200)
+    birth_date = forms.DateField()
+
+    def clean_full_name(self):
+        return clean_name(self.cleaned_data["full_name"])
+
+    def clean_birth_date(self):
+        return check_birth_date(self.cleaned_data["birth_date"])
 
     def clean_document_number(self):
         return clean_number(self.cleaned_data["document_number"])

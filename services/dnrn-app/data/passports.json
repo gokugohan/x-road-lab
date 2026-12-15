@@ -1,11 +1,15 @@
 {
-  "_comment": "Fictional test data for the X-Road workshop. Passport numbers are one letter and 7 digits (P ordinary, D diplomatic, S service). No real persons or documents.",
+  "_comment": "Fictional test data for the X-Road workshop. Passport numbers are one letter and 7 digits (P ordinary, D diplomatic, S service). All names contain \"Exemplo\": no real persons or documents.",
   "records": [
-    { "passportNumber": "P1000017", "passportType": "ORDINARY", "expiryDate": "2031-04-30" },
-    { "passportNumber": "P1000025", "passportType": "ORDINARY", "expiryDate": "2029-09-12" },
-    { "passportNumber": "P1000033", "passportType": "ORDINARY", "expiryDate": "2026-01-15" },
-    { "passportNumber": "P1000041", "passportType": "ORDINARY", "expiryDate": "2030-02-28", "cancelled": true, "reason": "Reported stolen" },
-    { "passportNumber": "D2000018", "passportType": "DIPLOMATIC", "expiryDate": "2028-07-01" }
+    { "passportNumber": "P1000017", "holder": { "fullName": "Maria Exemplo da Costa", "dateOfBirth": "1990-04-12" }, "passportType": "ORDINARY", "expiryDate": "2031-04-30" },
+    { "passportNumber": "P1000025", "holder": { "fullName": "João Exemplo Soares", "dateOfBirth": "1985-09-30" }, "passportType": "ORDINARY", "expiryDate": "2029-09-12" },
+    { "passportNumber": "P1000033", "holder": { "fullName": "Ana Exemplo Pereira", "dateOfBirth": "1978-01-22" }, "passportType": "ORDINARY", "expiryDate": "2026-01-15" },
+    { "passportNumber": "P1000041", "holder": { "fullName": "José Exemplo Martins", "dateOfBirth": "1995-07-03" }, "passportType": "ORDINARY", "expiryDate": "2030-02-28", "cancelled": true, "reason": "Reported stolen" },
+    { "passportNumber": "D2000018", "holder": { "fullName": "Teresa Exemplo Guterres", "dateOfBirth": "2001-12-18" }, "passportType": "DIPLOMATIC", "expiryDate": "2028-07-01" }
   ],
-  "extraSamples": ["P9999999", "12345678"]
+  "extraSamples": [
+    { "number": "P1000017", "holder": { "fullName": "João Exemplo Soares", "dateOfBirth": "1985-09-30" } },
+    { "number": "P9999999", "holder": { "fullName": "Maria Exemplo da Costa", "dateOfBirth": "1990-04-12" } },
+    { "number": "12345678", "holder": { "fullName": "Maria Exemplo da Costa", "dateOfBirth": "1990-04-12" } }
+  ]
 }

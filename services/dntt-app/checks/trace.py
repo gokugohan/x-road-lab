@@ -155,6 +155,7 @@ def collect(check):
                     "path": entry.get("path"),
                     "httpVersion": entry.get("httpVersion"),
                     "headers": entry.get("headers", {}),
+                    "requestBody": entry.get("request"),  # the person is masked in DNRN's log
                     "durationMs": entry.get("durationMs"),
                     "steps": entry.get("steps", []),
                     "response": entry.get("response"),

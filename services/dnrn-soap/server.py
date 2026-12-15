@@ -20,6 +20,7 @@ Python standard library only. Fictional data.
 import datetime
 import json
 import os
+import unicodedata
 import uuid
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -42,11 +43,11 @@ WSDL = (Path(__file__).parent / "dnrn-passport.wsdl").read_text(encoding="utf-8"
 
 # The DNRN app's passport test data (services/dnrn-app/data/passports.json).
 PASSPORTS = {
-    "P1000017": {"type": "ORDINARY", "expiry": "2031-04-30"},
-    "P1000025": {"type": "ORDINARY", "expiry": "2029-09-12"},
-    "P1000033": {"type": "ORDINARY", "expiry": "2026-01-15"},
-    "P1000041": {"type": "ORDINARY", "expiry": "2030-02-28", "cancelled": True, "reason": "Reported stolen"},
-    "D2000018": {"type": "DIPLOMATIC", "expiry": "2028-07-01"},
+    "P1000017": {"holder": ("Maria Exemplo da Costa", "1990-04-12"), "type": "ORDINARY", "expiry": "2031-04-30"},
+    "P1000025": {"holder": ("João Exemplo Soares", "1985-09-30"), "type": "ORDINARY", "expiry": "2029-09-12"},
+    "P1000033": {"holder": ("Ana Exemplo Pereira", "1978-01-22"), "type": "ORDINARY", "expiry": "2026-01-15"},
+    "P1000041": {"holder": ("José Exemplo Martins", "1995-07-03"), "type": "ORDINARY", "expiry": "2030-02-28", "cancelled": True, "reason": "Reported stolen"},
+    "D2000018": {"holder": ("Teresa Exemplo Guterres", "2001-12-18"), "type": "DIPLOMATIC", "expiry": "2028-07-01"},
 }
 
 
@@ -56,7 +57,18 @@ class SoapFault(Exception):
         self.code, self.message = code, message
 
 
-def check_passport(number):
+def normalize_name(name):
+    """Case, accents, punctuation and extra spaces don't count."""
+    plain = "".join(ch for ch in unicodedata.normalize("NFD", name) if not unicodedata.combining(ch))
+    return " ".join("".join(ch if ch.isalpha() else " " for ch in plain.upper()).split())
+
+
+def holder_matches(record, full_name, birth_date):
+    name, born = record["holder"]
+    return normalize_name(name) == normalize_name(full_name) and born == birth_date
+
+
+def check_passport(number, full_name, birth_date):
     """The business logic: the same rules as the REST service."""
     number = number.strip().upper()
     result = {"passportNumber": number, "valid": False}
@@ -65,6 +77,8 @@ def check_passport(number):
         result["status"] = "INVALID_NUMBER"
     elif not record:
         result["status"] = "NOT_FOUND"
+    elif not holder_matches(record, full_name, birth_date):
+        result["status"] = "HOLDER_MISMATCH"  # not which field, and nothing else about the passport
     else:
         result.update(passportType=record["type"], expiryDate=record["expiry"])
         if record.get("cancelled"):
@@ -140,10 +154,12 @@ class Handler(BaseHTTPRequestHandler):
             header, xroad, operation = read_request(self.rfile.read(length))
             if operation.tag != f"{{{TNS}}}getPassportValidity":
                 raise SoapFault("soapenv:Client", f"Unknown operation {operation.tag}")
-            number = operation.findtext(f"{{{TNS}}}passportNumber")
-            if not number:
-                raise SoapFault("soapenv:Client", "passportNumber is required")
-            result = check_passport(number)
+            fields = {name: (operation.findtext(f"{{{TNS}}}{name}") or "").strip()
+                      for name in ("passportNumber", "fullName", "dateOfBirth")}
+            missing = [name for name, value in fields.items() if not value]
+            if missing:
+                raise SoapFault("soapenv:Client", "Required: " + ", ".join(missing))
+            result = check_passport(fields["passportNumber"], fields["fullName"], fields["dateOfBirth"])
         except SoapFault as fault:
             self.log_json(status="FAULT", fault=fault.message)
             return self.send("text/xml; charset=UTF-8", fault_envelope(fault.code, fault.message), 500)

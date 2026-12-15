@@ -14,7 +14,7 @@ set -uo pipefail
 
 cd "$(dirname "$0")/.."
 
-PORTAL=http://localhost:8000
+PORTAL=http://localhost:8300
 CLIENT=TEST/GOV/4321/DNTT
 PROVIDER=TEST/GOV/1234/DNRN
 SERVICES=(IdentityCard Passport CriminalRecord)

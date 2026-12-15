@@ -5,6 +5,7 @@ OUTCOME_LABELS = {
     "EXPIRED": "Expired",
     "CANCELLED": "Canceled",
     "REVOKED": "Revoked",
+    "HOLDER_MISMATCH": "Wrong person",
     "NOT_FOUND": "Not found",
     "INVALID_NUMBER": "Invalid number",
     "XROAD_ERROR": "X-Road error",
@@ -13,6 +14,7 @@ OUTCOME_LABELS = {
 
 # {service} is the service code of the document, e.g. Passport.
 FIXES = [
+    ("HTTP 404", "The DNRN app does not know this path: rebuild it with docker compose up -d --build dnrn-app."),
     ("AccessDenied", "Grant DNTT access to the {service} service on ss-moj (guide 5.2)."),
     ("ServiceDisabled", "Enable the {service} service on ss-moj (guide 4.2)."),
     ("UnknownService", "Publish the {service} service on ss-moj (guide 4.2)."),

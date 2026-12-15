@@ -1,10 +1,14 @@
 {
-  "_comment": "Fictional test data for the X-Road workshop. Certificate numbers are RC-YYYY-NNNNNN. A certificate is valid for 90 days. No real persons or documents.",
+  "_comment": "Fictional test data for the X-Road workshop. Certificate numbers are RC-YYYY-NNNNNN. A certificate is valid for 90 days. All names contain \"Exemplo\": no real persons or documents.",
   "records": [
-    { "certificateNumber": "RC-2026-000412", "issueDate": "2026-11-20", "validUntil": "2027-02-18", "purpose": "PROFESSIONAL_DRIVER_LICENSE", "content": "NO_RECORD" },
-    { "certificateNumber": "RC-2026-000388", "issueDate": "2026-10-30", "validUntil": "2027-01-28", "purpose": "EMPLOYMENT", "content": "HAS_RECORD" },
-    { "certificateNumber": "RC-2026-000127", "issueDate": "2026-03-02", "validUntil": "2026-05-31", "purpose": "PROFESSIONAL_DRIVER_LICENSE", "content": "NO_RECORD" },
-    { "certificateNumber": "RC-2026-000295", "issueDate": "2026-08-14", "validUntil": "2026-11-12", "purpose": "PUBLIC_SERVICE", "content": "NO_RECORD", "revoked": true, "reason": "Issued in error, replaced by RC-2026-000301" }
+    { "certificateNumber": "RC-2026-000412", "holder": { "fullName": "Maria Exemplo da Costa", "dateOfBirth": "1990-04-12" }, "issueDate": "2026-11-20", "validUntil": "2027-02-18", "purpose": "PROFESSIONAL_DRIVER_LICENSE", "content": "NO_RECORD" },
+    { "certificateNumber": "RC-2026-000388", "holder": { "fullName": "João Exemplo Soares", "dateOfBirth": "1985-09-30" }, "issueDate": "2026-10-30", "validUntil": "2027-01-28", "purpose": "EMPLOYMENT", "content": "HAS_RECORD" },
+    { "certificateNumber": "RC-2026-000127", "holder": { "fullName": "Ana Exemplo Pereira", "dateOfBirth": "1978-01-22" }, "issueDate": "2026-03-02", "validUntil": "2026-05-31", "purpose": "PROFESSIONAL_DRIVER_LICENSE", "content": "NO_RECORD" },
+    { "certificateNumber": "RC-2026-000295", "holder": { "fullName": "José Exemplo Martins", "dateOfBirth": "1995-07-03" }, "issueDate": "2026-08-14", "validUntil": "2026-11-12", "purpose": "PUBLIC_SERVICE", "content": "NO_RECORD", "revoked": true, "reason": "Issued in error, replaced by RC-2026-000301" }
   ],
-  "extraSamples": ["RC-2026-999999", "RC-26-1"]
+  "extraSamples": [
+    { "number": "RC-2026-000412", "holder": { "fullName": "João Exemplo Soares", "dateOfBirth": "1985-09-30" } },
+    { "number": "RC-2026-999999", "holder": { "fullName": "Maria Exemplo da Costa", "dateOfBirth": "1990-04-12" } },
+    { "number": "RC-26-1", "holder": { "fullName": "Maria Exemplo da Costa", "dateOfBirth": "1990-04-12" } }
+  ]
 }

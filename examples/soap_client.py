@@ -4,13 +4,16 @@
 Calls the SOAP service getPassportValidity of DNRN (services/dnrn-soap)
 through the consumer's OWN Security Server:
 
-    python3 soap_client.py P1000017
+    python3 soap_client.py P1000017 "Maria Exemplo da Costa" 1990-04-12
+
+The passport number goes with the full name and date of birth of the person
+who presented it: DNRN answers whether they belong together.
 
 Configuration (environment, defaults for the workshop Docker network):
     XROAD_SECURITY_SERVER  own Security Server  http://ss-mtc:8080
                            (from the host: http://localhost:2080)
     XROAD_CLIENT           own subsystem         TEST/GOV/4321/DNTT
-    XROAD_SERVICE          service and version   TEST/GOV/1234/DNRN/getPassportValidity/v1
+    XROAD_SERVICE          service and version   TEST/GOV/1234/DNRN/getPassportValidity/v2
     XROAD_USER_ID          end user, for audits  officer-17
 
 To test the service without X-Road, send the same envelope straight to it:
@@ -26,7 +29,7 @@ from xml.sax.saxutils import escape
 
 SECURITY_SERVER = os.environ.get("XROAD_SECURITY_SERVER", "http://ss-mtc:8080")
 CLIENT = os.environ.get("XROAD_CLIENT", "TEST/GOV/4321/DNTT")
-SERVICE = os.environ.get("XROAD_SERVICE", "TEST/GOV/1234/DNRN/getPassportValidity/v1")
+SERVICE = os.environ.get("XROAD_SERVICE", "TEST/GOV/1234/DNRN/getPassportValidity/v2")
 USER_ID = os.environ.get("XROAD_USER_ID", "officer-17")
 
 SOAP_ENV = "http://schemas.xmlsoap.org/soap/envelope/"
@@ -48,7 +51,7 @@ def service_xml(service_id):
             f"<id:serviceVersion>{version}</id:serviceVersion></xrd:service>")
 
 
-def envelope(passport_number):
+def envelope(passport_number, full_name, birth_date):
     return f"""<soapenv:Envelope xmlns:soapenv="{SOAP_ENV}"
     xmlns:xrd="http://x-road.eu/xsd/xroad.xsd" xmlns:id="http://x-road.eu/xsd/identifiers">
   <soapenv:Header>
@@ -61,13 +64,15 @@ def envelope(passport_number):
   <soapenv:Body>
     <p:getPassportValidity xmlns:p="{TNS}">
       <p:passportNumber>{escape(passport_number)}</p:passportNumber>
+      <p:fullName>{escape(full_name)}</p:fullName>
+      <p:dateOfBirth>{escape(birth_date)}</p:dateOfBirth>
     </p:getPassportValidity>
   </soapenv:Body>
 </soapenv:Envelope>"""
 
 
-def main(passport_number):
-    body = envelope(passport_number).encode("utf-8")
+def main(passport_number, full_name, birth_date):
+    body = envelope(passport_number, full_name, birth_date).encode("utf-8")
     request = urllib.request.Request(SECURITY_SERVER, data=body, method="POST",
                                      headers={"Content-Type": "text/xml; charset=UTF-8"})
     print(f"POST {SECURITY_SERVER}  service {SERVICE}  client {CLIENT}\n")
@@ -94,6 +99,6 @@ def main(passport_number):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
+    if len(sys.argv) != 4:
         sys.exit(__doc__)
-    sys.exit(main(sys.argv[1]))
+    sys.exit(main(*sys.argv[1:]))

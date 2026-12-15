@@ -5,11 +5,12 @@
 // A citizen hands a certificate to an institution (for example DNTT for a
 // professional driver's license). The institution confirms with DNRN that
 // the certificate is genuine, still within its validity period and what it
-// states. The certificate number is the only input; no other personal data
-// is returned.
+// states. It sends the holder's name and date of birth with the number: what
+// the certificate states is returned only when they match, so nobody can look
+// up another person's record with a number alone.
 
 const express = require('express');
-const { ISSUER, loadDataset, nowIso, today, transactionId } = require('../lib/documents');
+const { ISSUER, checkHandler, holderMatches, loadDataset, nowIso, today, transactionId } = require('../lib/documents');
 
 const { records: CERTIFICATES, samples } = loadDataset('criminal-record-certificates.json', 'certificateNumber');
 
@@ -17,6 +18,7 @@ const STATUS_TEXT = {
   VALID: 'The certificate is genuine and within its validity period.',
   EXPIRED: 'The certificate is genuine but its validity period has ended.',
   REVOKED: 'The certificate has been revoked.',
+  HOLDER_MISMATCH: 'The name or date of birth does not match the holder of this document.',
   NOT_FOUND: 'No certificate with this number was issued.',
   INVALID_NUMBER: 'The number is not a valid certificate number (RC-YYYY-NNNNNN).',
 };
@@ -26,7 +28,7 @@ const CONTENT_TEXT = {
   HAS_RECORD: 'The certificate lists one or more entries.',
 };
 
-function verify(rawNumber, steps = []) {
+function verify(rawNumber, holder, steps = []) {
   const certificateNumber = rawNumber.toUpperCase();
   const result = {
     certificateNumber,
@@ -34,6 +36,7 @@ function verify(rawNumber, steps = []) {
     valid: false,
     status: null,
     statusDescription: null,
+    holderMatches: null, // null: not checked
     issueDate: null,
     validUntil: null,
     purpose: null,
@@ -52,8 +55,15 @@ function verify(rawNumber, steps = []) {
   } else if (!cert) {
     steps.push({ rule: 'Look up in the criminal record register', ok: false, detail: 'not issued' });
     status = 'NOT_FOUND';
+  } else if (!holderMatches(cert, holder)) {
+    steps.push({ rule: 'Look up in the criminal record register', ok: true, detail: 'found' });
+    steps.push({ rule: 'Name and date of birth match the holder', ok: false });
+    status = 'HOLDER_MISMATCH';
+    result.holderMatches = false;
   } else {
-    steps.push({ rule: 'Look up in the criminal record register', ok: true, detail: 'issued ' + cert.issueDate });
+    steps.push({ rule: 'Look up in the criminal record register', ok: true, detail: 'found' });
+    steps.push({ rule: 'Name and date of birth match the holder', ok: true });
+    result.holderMatches = true;
     steps.push({ rule: 'Not revoked', ok: !cert.revoked, detail: cert.reason });
     if (!cert.revoked) steps.push({ rule: 'Within validity period', ok: cert.validUntil >= today(), detail: 'until ' + cert.validUntil });
     Object.assign(result, {
@@ -79,21 +89,16 @@ function verify(rawNumber, steps = []) {
 }
 
 const router = express.Router();
-router.get('/v1/criminal-record-certificates/:certificateNumber/verification', (req, res) => {
-  const steps = [];
-  const result = verify(req.params.certificateNumber, steps);
-  Object.assign(res.locals, { transactionId: result.transactionId, steps, result });
-  res.json(result);
-});
+router.post('/v2/criminal-record-certificates/verification', checkHandler('certificateNumber', verify));
 
 module.exports = {
   id: 'criminal-record',
   xroadServiceCode: 'CriminalRecord',
   title: 'Criminal record certificate verification (Registo Criminal)',
   openapi: 'criminal-record.yaml',
-  path: '/v1/criminal-record-certificates/{certificateNumber}/verification',
-  summary: 'Is this criminal record certificate genuine and still valid?',
-  examplePath: '/v1/criminal-record-certificates/RC-2026-000412/verification',
+  path: '/v2/criminal-record-certificates/verification',
+  summary: 'Is this certificate genuine, still valid, and does it belong to this person?',
+  numberField: 'certificateNumber',
   records: CERTIFICATES.size,
   samples,
   router,

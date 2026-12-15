@@ -15,16 +15,21 @@ Open it at <http://localhost:8100>.
 DNTT sends a plain HTTP request to its own Security Server and names itself in a header ([`checks/xroad.py`](checks/xroad.py)):
 
 ```http
-GET http://ss-mtc:8080/r1/TEST/GOV/1234/DNRN/IdentityCard/v1/identity-cards/1002345674/validity
+POST http://ss-mtc:8080/r1/TEST/GOV/1234/DNRN/IdentityCard/v2/identity-cards/validity
 X-Road-Client: TEST/GOV/4321/DNTT
+Content-Type: application/json; charset=utf-8
 X-DNTT-Sent-At: 1796388537367
+
+{"cardNumber": "1002345674", "holder": {"fullName": "Maria Exemplo da Costa", "dateOfBirth": "1990-04-12"}}
 ```
 
 | Document | X-Road service | Path |
 | --- | --- | --- |
-| Identity card | `TEST/GOV/1234/DNRN/IdentityCard` | `/v1/identity-cards/{number}/validity` |
-| Passport | `TEST/GOV/1234/DNRN/Passport` | `/v1/passports/{number}/validity` |
-| Criminal record certificate | `TEST/GOV/1234/DNRN/CriminalRecord` | `/v1/criminal-record-certificates/{number}/verification` |
+| Identity card | `TEST/GOV/1234/DNRN/IdentityCard` | `/v2/identity-cards/validity` |
+| Passport | `TEST/GOV/1234/DNRN/Passport` | `/v2/passports/validity` |
+| Criminal record certificate | `TEST/GOV/1234/DNRN/CriminalRecord` | `/v2/criminal-record-certificates/verification` |
+
+The applicant's full name and date of birth are required: a number alone would also be accepted from somebody who presents another person's document. The app stores them with the check, as the record of what was asked.
 
 `X-DNTT-Sent-At` is not part of X-Road. X-Road passes ordinary headers through unchanged, and the DNRN live view uses this one to play the request in step with this app.
 
@@ -53,7 +58,7 @@ The API is open (no authentication) because it is a local demo listening on `127
 # documentType: IDENTITY_CARD (default), PASSPORT or CRIMINAL_RECORD
 curl -X POST http://localhost:8100/api/v1/document-checks/ \
      -H 'Content-Type: application/json' \
-     -d '{"documentType": "IDENTITY_CARD", "documentNumber": "1002345674"}'
+     -d '{"documentType": "IDENTITY_CARD", "documentNumber": "1002345674", "fullName": "Maria Exemplo da Costa", "dateOfBirth": "1990-04-12"}'
 
 # Earlier checks, newest first
 curl http://localhost:8100/api/v1/document-checks/

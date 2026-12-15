@@ -4,8 +4,8 @@
 Calls a REST service of another organization through the consumer's OWN
 Security Server, the way the DNTT app does:
 
-    python3 rest_client.py IdentityCard /v1/identity-cards/1002345674/validity
-    python3 rest_client.py Passport /v1/passports/P1000017/validity
+    python3 rest_client.py IdentityCard 1002345674 "Maria Exemplo da Costa" 1990-04-12
+    python3 rest_client.py Passport P1000017 "Maria Exemplo da Costa" 1990-04-12
     python3 rest_client.py --allowed      # services this client may call
 
 Configuration (environment, defaults for the workshop Docker network):
@@ -28,16 +28,33 @@ PROVIDER = os.environ.get("XROAD_PROVIDER", "TEST/GOV/1234/DNRN")
 USER_ID = os.environ.get("XROAD_USER_ID", "officer-17")
 
 
-def call(service_code, path):
-    """GET {own Security Server}/r1/{provider}/{service code}{path}."""
+# Path and number field of each DNRN service, from its OpenAPI description.
+SERVICES = {
+    "IdentityCard": ("/v2/identity-cards/validity", "cardNumber"),
+    "Passport": ("/v2/passports/validity", "passportNumber"),
+    "CriminalRecord": ("/v2/criminal-record-certificates/verification", "certificateNumber"),
+}
+
+
+def check(service_code, number, full_name, birth_date):
+    """Is this document valid, and does it belong to this person? The personal
+    data goes in the body, not in the URL, because URLs end up in logs."""
+    path, number_field = SERVICES[service_code]
+    return call(service_code, path, {number_field: number, "holder": {"fullName": full_name, "dateOfBirth": birth_date}})
+
+
+def call(service_code, path, body=None):
+    """{own Security Server}/r1/{provider}/{service code}{path}: POST with a body, else GET."""
     url = f"{SECURITY_SERVER}/r1/{PROVIDER}/{service_code}{path}"
-    request = urllib.request.Request(url, headers={
+    data = None if body is None else json.dumps(body, ensure_ascii=False).encode("utf-8")
+    request = urllib.request.Request(url, data=data, headers={
+        "Content-Type": "application/json; charset=utf-8",
         "X-Road-Client": CLIENT,          # required: who is calling
         "X-Road-Id": str(uuid.uuid4()),   # optional: our own message ID, for our logs
         "X-Road-UserId": USER_ID,         # optional: the end user, logged by both sides
         "Accept": "application/json",
     })
-    print(f"GET {url}\nX-Road-Client: {CLIENT}\n")
+    print(f"{request.get_method()} {url}\nX-Road-Client: {CLIENT}\n")
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
             show(response.status, response.headers, response.read())
@@ -67,6 +84,6 @@ def show(status, headers, body):
 if __name__ == "__main__":
     if sys.argv[1:] == ["--allowed"]:
         sys.exit(call("allowedMethods", ""))
-    if len(sys.argv) != 3:
+    if len(sys.argv) != 5 or sys.argv[1] not in SERVICES:
         sys.exit(__doc__)
-    sys.exit(call(sys.argv[1], sys.argv[2]))
+    sys.exit(check(*sys.argv[1:]))

@@ -1,26 +1,27 @@
 openapi: 3.0.3
 info:
   title: DNRN Identity Card Validation
-  version: "1.0"
+  version: "2.0"
   description: >
-    Validates identity card (Bilhete de Identidade) numbers against the DNRN
-    register. Returns only the validity of the card, never personal data.
-    Workshop mock with fictional test data.
+    Checks an identity card (Bilhete de Identidade) against the DNRN register:
+    whether it is valid and whether it belongs to the person who presented it.
+    Never returns personal data. Workshop mock with fictional test data.
 servers:
   - url: http://dnrn-app:8080/api
 paths:
-  /v1/identity-cards/{cardNumber}/validity:
-    get:
-      operationId: getIdentityCardValidity
-      summary: Check whether an identity card number is valid
-      parameters:
-        - name: cardNumber
-          in: path
-          required: true
-          description: Identity card number, 10 digits including a check digit.
-          schema:
-            type: string
-            example: "1002345674"
+  /v2/identity-cards/validity:
+    post:
+      operationId: checkIdentityCard
+      summary: Check whether an identity card is valid and belongs to this person
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DocumentCheck"
+            example:
+              cardNumber: "1002345674"
+              holder: { fullName: "Maria Exemplo da Costa", dateOfBirth: "1990-04-12" }
       responses:
         "200":
           description: Validation result
@@ -28,8 +29,27 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ValidationResult"
+        "400":
+          description: A field is missing or malformed
 components:
   schemas:
+    DocumentCheck:
+      type: object
+      required: [cardNumber, holder]
+      properties:
+        cardNumber:
+          type: string
+          description: Identity card number, 10 digits including a check digit.
+        holder:
+          type: object
+          description: The person who presented the document.
+          required: [fullName, dateOfBirth]
+          properties:
+            fullName:
+              type: string
+              maxLength: 200
+              description: Full name as printed on the document. Case, accents and extra spaces are ignored.
+            dateOfBirth: { type: string, format: date }
     ValidationResult:
       type: object
       required: [cardNumber, valid, status, checkedAt]
@@ -39,8 +59,12 @@ components:
         valid: { type: boolean }
         status:
           type: string
-          enum: [VALID, EXPIRED, CANCELLED, NOT_FOUND, INVALID_NUMBER]
+          enum: [VALID, EXPIRED, CANCELLED, HOLDER_MISMATCH, NOT_FOUND, INVALID_NUMBER]
         statusDescription: { type: string }
+        holderMatches:
+          type: boolean
+          nullable: true
+          description: Whether name and date of birth match the register. null when there was nothing to compare. When false, no other detail of the document is returned.
         reason: { type: string, nullable: true }
         expiryDate: { type: string, format: date, nullable: true }
         issuer: { type: string }

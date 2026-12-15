@@ -140,8 +140,42 @@ services:
     depends_on:
       - ss-mtc
 
+  # "On the wire" in the portal's live demo: shows the encrypted bytes between
+  # the Security Servers next to the readable messages inside each ministry.
+  # One copy beside each Security Server, sharing its network. They only listen,
+  # hold no keys and keep the last packets in memory. DEMO ONLY: never run this
+  # beside a real Security Server. Source in services/wire-tap.
+  wire-mtc: &wire-tap
+    build: ./services/wire-tap
+    image: xroad-workshop/wire-tap:1.0
+    container_name: wire-mtc
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_RAW]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      SERVER_NAME: ss-mtc
+    network_mode: service:ss-mtc
+    depends_on:
+      ss-mtc:
+        condition: service_started
+        restart: true
+
+  wire-moj:
+    <<: *wire-tap
+    container_name: wire-moj
+    environment:
+      SERVER_NAME: ss-moj
+    network_mode: service:ss-moj
+    depends_on:
+      ss-moj:
+        condition: service_started
+        restart: true
+
   cert-monitor:
-    # Certificate dashboard data for the portal (http://localhost:8000/#certificates).
+    # Certificate dashboard data for the portal (http://localhost:8300/#certificates).
     # Reads the CA's records, asks the CA's OCSP responder and downloads the
     # global configuration from the Central Server. Changes nothing. The CA's
     # private key directory is hidden behind an empty tmpfs.
@@ -168,7 +202,7 @@ services:
     container_name: portal
     restart: unless-stopped
     ports:
-      - "127.0.0.1:8000:80"
+      - "127.0.0.1:8300:80"
     volumes:
       - ./portal/html:/usr/share/nginx/html:ro
       - ./portal/nginx.conf:/etc/nginx/conf.d/default.conf:ro

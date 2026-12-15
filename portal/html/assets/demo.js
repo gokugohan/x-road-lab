@@ -1,5 +1,6 @@
 // Document validation demo: DNTT (MTC) asks DNRN (MOJ) over X-Road whether an
-// identity card, a passport or a criminal record certificate is valid. Each
+// identity card, a passport or a criminal record certificate is valid and
+// belongs to the person who presented it (full name and date of birth). Each
 // document is a separate X-Road service of DNRN, with its own access rights.
 //
 // The browser plays the DNTT information system and sends a real X-Road REST
@@ -14,30 +15,38 @@
   const PROVIDER = 'TEST/GOV/1234/DNRN';
   const USER_ID = 'dntt-officer-01';
 
+  // Fictional people of DNRN's test data.
+  const MARIA = ['Maria Exemplo da Costa', '1990-04-12'];
+  const JOAO = ['João Exemplo Soares', '1985-09-30'];
+  const ANA = ['Ana Exemplo Pereira', '1978-01-22'];
+  const JOSE = ['José Exemplo Martins', '1995-07-03'];
+
   // The documents DNTT can validate: one X-Road service of DNRN each.
   const DOCS = {
     IdentityCard: {
       label: 'Identity card', numberLabel: 'Identity card number (Bilhete de Identidade)', placeholder: '10 digits',
-      path: n => `/v1/identity-cards/${encodeURIComponent(n)}/validity`, register: 'identity cards', openapi: 'identity-card.yaml',
-      rules: ['Format and check digit', 'Lookup in the identity card register', 'Expiry date and cancellation status'],
-      samples: [['1002345674', 'valid'], ['1004567895', 'expired'], ['1005678915', 'canceled'], ['1007891235', 'not registered'], ['1002345675', 'wrong check digit']],
+      path: '/v2/identity-cards/validity', field: 'cardNumber', register: 'identity cards', openapi: 'identity-card.yaml',
+      rules: ['Format and check digit', 'Lookup in the identity card register', 'Name and date of birth match the holder', 'Expiry date and cancellation status'],
+      samples: [['1002345674', 'valid', MARIA], ['1002345674', 'wrong person', JOAO], ['1004567895', 'expired', ANA], ['1005678915', 'canceled', JOSE], ['1007891235', 'not registered', MARIA]],
     },
     Passport: {
       label: 'Passport', numberLabel: 'Passport number', placeholder: 'one letter and 7 digits',
-      path: n => `/v1/passports/${encodeURIComponent(n)}/validity`, register: 'passports', openapi: 'passport.yaml',
-      rules: ['Format: one letter and 7 digits', 'Lookup in the passport register', 'Expiry date and cancellation status'],
-      samples: [['P1000017', 'valid'], ['D2000018', 'diplomatic, valid'], ['P1000033', 'expired'], ['P1000041', 'canceled'], ['P9999999', 'not registered']],
+      path: '/v2/passports/validity', field: 'passportNumber', register: 'passports', openapi: 'passport.yaml',
+      rules: ['Format: one letter and 7 digits', 'Lookup in the passport register', 'Name and date of birth match the holder', 'Expiry date and cancellation status'],
+      samples: [['P1000017', 'valid', MARIA], ['P1000017', 'wrong person', JOAO], ['P1000033', 'expired', ANA], ['P1000041', 'canceled', JOSE], ['P9999999', 'not registered', MARIA]],
     },
     CriminalRecord: {
       label: 'Criminal record certificate', numberLabel: 'Certificate number', placeholder: 'RC-YYYY-NNNNNN',
-      path: n => `/v1/criminal-record-certificates/${encodeURIComponent(n)}/verification`, register: 'criminal records', openapi: 'criminal-record.yaml',
-      rules: ['Format RC-YYYY-NNNNNN', 'Lookup in the criminal record register', 'Revocation and 90-day validity'],
-      samples: [['RC-2026-000412', 'valid'], ['RC-2026-000388', 'valid'], ['RC-2026-000127', 'expired'], ['RC-2026-000295', 'revoked'], ['RC-2026-999999', 'not registered']],
+      path: '/v2/criminal-record-certificates/verification', field: 'certificateNumber', register: 'criminal records', openapi: 'criminal-record.yaml',
+      rules: ['Format RC-YYYY-NNNNNN', 'Lookup in the criminal record register', 'Name and date of birth match the holder', 'Revocation and 90-day validity'],
+      samples: [['RC-2026-000412', 'valid', MARIA], ['RC-2026-000412', 'wrong person', JOAO], ['RC-2026-000388', 'has a record', JOAO], ['RC-2026-000127', 'expired', ANA], ['RC-2026-000295', 'revoked', JOSE]],
     },
   };
   let doc = 'IdentityCard'; // selected document = X-Road service code
   const serviceOf = d => `${PROVIDER}/${d}`;
-  const xroadPath = (n, d = doc) => `/r1/${serviceOf(d)}${DOCS[d].path(n)}`;
+  const xroadPath = (d = doc) => `/r1/${serviceOf(d)}${DOCS[d].path}`;
+  // The request body: the document number and the person who presented it.
+  const requestBody = d => ({ [DOCS[d.doc].field]: d.card, holder: { fullName: d.name, dateOfBirth: d.birth } });
 
   // Timeline of the animation in ms, the same as the DNTT app and the DNRN
   // live view: the packet reaches DNRN 4.6 s after the request is sent, and
@@ -65,6 +74,7 @@
     : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });
   const $ = id => document.getElementById(id);
   const form = $('demo-form'), input = $('card-number'), runBtn = $('run-btn');
+  const nameInput = $('holder-name'), birthInput = $('holder-birth');
   const timeline = $('timeline'), detail = $('detail'), result = $('result');
   const packet = $('packet');
   const caption = $('step-caption');
@@ -86,14 +96,19 @@
 
   // ---------- Document and test numbers ----------
   const samplesEl = $('samples');
+  function fill(number, person) {
+    input.value = number;
+    [nameInput.value, birthInput.value] = person;
+  }
   function renderSamples() {
     samplesEl.querySelectorAll('.sample').forEach(b => b.remove());
-    DOCS[doc].samples.forEach(([n, label]) => {
+    DOCS[doc].samples.forEach(([n, label, person]) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'sample';
+      b.title = `${n} · ${person.join(' · ')}`;
       b.innerHTML = `${escapeHtml(n)}<small>${escapeHtml(T(label))}</small>`;
-      b.addEventListener('click', () => { input.value = n; input.focus(); });
+      b.addEventListener('click', () => { fill(n, person); runBtn.focus(); });
       samplesEl.appendChild(b);
     });
   }
@@ -103,7 +118,7 @@
     document.querySelectorAll('#doc-switch [data-doc]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.doc === d)));
     $('number-label').textContent = T(DOCS[d].numberLabel);
     input.placeholder = T(DOCS[d].placeholder);
-    input.value = DOCS[d].samples[0][0];
+    fill(DOCS[d].samples[0][0], DOCS[d].samples[0][2]);
     $('register-sub').textContent = T(DOCS[d].register);
     renderSamples();
     probeLive(false);
@@ -174,11 +189,15 @@
   setInterval(probeCentral, 30000);
 
   // Deep link for presentations: index.html?run=1002345674 (opens the demo tab),
-  // with &doc=Passport or &doc=CriminalRecord for the other documents.
+  // with &doc=Passport or &doc=CriminalRecord for the other documents, and
+  // &sample=1 for another test case of the list (0 is the first: valid).
   const q = new URLSearchParams(location.search);
   if (DOCS[q.get('doc')]) setDoc(q.get('doc'));
+  const tests = DOCS[doc].samples;
+  const sample = q.has('sample') ? tests[Number(q.get('sample'))] : tests.find(x => x[0] === q.get('run'));
+  if (sample) fill(sample[0], sample[2]);
   if (q.get('run')) {
-    input.value = q.get('run');
+    if (!sample) input.value = q.get('run');
     setTimeout(() => form.requestSubmit(), 600);
   }
   setInterval(() => { if (!busy) probeLive(false); }, 30000);
@@ -189,6 +208,9 @@
     if (busy) return;
     const card = input.value.replace(/\s+/g, '').toUpperCase();
     if (!card) { input.focus(); return; }
+    const name = nameInput.value.trim().replace(/\s+/g, ' '), birth = birthInput.value;
+    if (!name) { nameInput.focus(); return; }
+    if (!birth) { birthInput.focus(); return; }
     input.value = card;
     busy = true;
     runBtn.disabled = true;
@@ -197,12 +219,14 @@
     // The animation starts as the request leaves; the answer is back long
     // before the packet reaches ss-mtc on screen.
     const d = doc;
-    run = { card, doc: d, mode: 'live' };
-    const answer = doLive(card, d).catch(err => ({ card, doc: d, mode: 'live', fatal: String(err && err.message || err) }));
+    const asked = { card, name, birth, doc: d, mode: 'live' };
+    run = asked;
+    const answer = doLive(asked).catch(err => ({ ...asked, fatal: String(err && err.message || err) }));
     await animate(answer);
     exchanges++;
     $('kpi-exchanges').textContent = exchanges;
     showResult(run);
+    fetchWire(run);
     fetchLogs(run);
     runBtn.disabled = false;
     runBtn.innerHTML = `${icon('play')} ${T('Validate')}`;
@@ -211,25 +235,28 @@
 
   function requestText(d, host) {
     return [
-      `GET ${xroadPath(d.card, d.doc)} HTTP/1.1`,
+      `POST ${xroadPath(d.doc)} HTTP/1.1`,
       `Host: ${host}`,
       `X-Road-Client: ${CLIENT}`,
       `X-Road-UserId: ${USER_ID}`,
+      `Content-Type: application/json`,
       `Accept: application/json`,
-    ].join('\n');
+    ].join('\n') + '\n\n' + (d.card ? JSON.stringify(requestBody(d), null, 2) : '');
   }
 
-  async function doLive(card, d) {
+  async function doLive(asked) {
     const t0 = performance.now();
-    const r = await fetch('/demo/xroad' + xroadPath(card, d), {
-      headers: { 'X-Road-Client': CLIENT, 'X-Road-UserId': USER_ID, 'Accept': 'application/json' },
+    const r = await fetch('/demo/xroad' + xroadPath(asked.doc), {
+      method: 'POST',
+      headers: { 'X-Road-Client': CLIENT, 'X-Road-UserId': USER_ID, 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(requestBody(asked)),
       cache: 'no-store',
     });
     const ms = Math.round(performance.now() - t0);
     const text = await r.text();
     const headers = {};
     r.headers.forEach((v, k) => { headers[k] = v; });
-    const data = { card, doc: d, mode: 'live', ms, status: r.status, statusText: r.statusText, headers, text };
+    const data = { ...asked, ms, status: r.status, statusText: r.statusText, headers, text };
     try { data.body = JSON.parse(text); } catch { /* not JSON */ }
     data.error = parseXroadError(r, text);
     if (!data.error && !r.ok) data.error = { type: `HTTP ${r.status}`, message: r.status >= 502 ? T('ss-mtc is not reachable from the portal.') : text.slice(0, 300) };
@@ -287,6 +314,9 @@
     result.className = 'result';
     result.innerHTML = '';
     logRun++;
+    wireRun++;
+    wire = null;
+    wireBody.innerHTML = `<p class="logs-empty">${escapeHtml(T('Exchange in progress…'))}</p>`;
     if (logsGrid) logsGrid.innerHTML = `<p class="logs-empty">${escapeHtml(T('Exchange in progress…'))}</p>`;
     detail.innerHTML = `<div class="detail-empty">${icon('activity')}<div><strong>${T('Exchange in progress…')}</strong></div></div>`;
   }
@@ -408,7 +438,8 @@
 ├─ service   ${serviceOf(d.doc || doc)}
 ├─ id        ${d.xroadId || 'TEST-…'}
 ├─ userId    ${USER_ID}
-├─ request   GET ${DOCS[d.doc || doc].path(d.card || '')}
+├─ request   POST ${DOCS[d.doc || doc].path}
+├─ body      ${d.card ? JSON.stringify(requestBody(d)) : ''}
 └─ signature TEST:GOV:4321 · signing certificate (Test CA) · OCSP: good`));
         break;
       case 'transport':
@@ -442,17 +473,20 @@ POST https://ss-moj:5500/
         html += `<p>${T('ss-moj calls the DNRN information system over the internal network, adding X-Road headers so DNRN knows exactly who is asking. DNRN needs no authentication of its own.')}</p>`;
         const rc = d.received;
         if (rc) {
-          const lines = [`${rc.method} ${rc.path} ${rc.httpVersion || 'HTTP/1.1'}`]
+          const lines = [`${rc.method} ${rc.path} HTTP/${rc.httpVersion || '1.1'}`]
             .concat(Object.entries(rc.headers || {}).map(([k, v]) => `${k}: ${v}`));
-          html += block('HTTP request received by DNRN', dataTag, hlHttp(lines.join('\n')));
+          html += block('HTTP request received by DNRN', dataTag, hlHttp(lines.join('\n') + (rc.request ? '\n\n' + JSON.stringify(rc.request, null, 2) : '')));
+          if (rc.request) html += `<p class="muted">${T('DNRN received the full name and date of birth. Its log masks them.')}</p>`;
         } else {
           html += `<p class="muted">${T('The request DNRN received could not be read back.')}</p>`;
         }
         break;
       }
       case 'answer':
-        html += `<p>${T('DNRN checks the number and returns only what DNTT needs: whether the document is valid, and until when. No name, address or photo leaves the register.')}</p>`;
-        html += checks(DOCS[d.doc || doc].rules);
+        html += `<p>${T('DNRN checks the document and compares the name and date of birth with its register. It returns only what DNTT needs: whether the document is valid and belongs to this person. No name, address or photo leaves the register, and for a wrong person DNRN does not say what is different.')}</p>`;
+        html += d.received && d.received.steps && d.received.steps.length
+          ? `<ul class="checks">${d.received.steps.map(r => `<li class="${r.ok ? '' : 'no'}">${icon(r.ok ? 'check' : 'x')}<span>${escapeHtml(T(r.rule))}${r.detail ? ` <span class="muted">${escapeHtml(r.detail)}</span>` : ''}</span></li>`).join('')}</ul>`
+          : checks(DOCS[d.doc || doc].rules);
         html += block('JSON response from DNRN', dataTag, hlJson(d.body ? JSON.stringify(d.body, null, 2) : (d.text || '')));
         break;
       case 'sign-res':
@@ -522,6 +556,103 @@ POST https://ss-moj:5500/
   }
   function hlPlain(text) {
     return escapeHtml(text).replace(/(TEST[\/:][\w\/:.-]+)/g, '<span class="hl-xh">$1</span>');
+  }
+
+  // ---------- On the wire ----------
+  // The bytes of this exchange, captured beside each Security Server
+  // (services/wire-tap): readable inside each ministry, encrypted between them.
+  // The search below runs here, over every captured byte.
+  const wireEl = $('wire'), wireBody = $('wire-body');
+  let wireRun = 0, wire = null, wireSide = 'request';
+  if (localStorage.getItem('demo-wire') !== 'closed') wireEl.open = true;
+  wireEl.addEventListener('toggle', () => localStorage.setItem('demo-wire', wireEl.open ? 'open' : 'closed'));
+  document.querySelectorAll('#wire-side [data-side]').forEach(b => b.addEventListener('click', () => {
+    wireSide = b.dataset.side;
+    document.querySelectorAll('#wire-side [data-side]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    if (wire) renderWire();
+  }));
+  const bytesOf = part => Uint8Array.from(atob(part.data), c => c.charCodeAt(0));
+  const num = n => n.toLocaleString('en-US');
+
+  function contains(bytes, text) {
+    const t = new TextEncoder().encode(text);
+    outer: for (let i = 0; i <= bytes.length - t.length; i++) {
+      for (let j = 0; j < t.length; j++) if (bytes[i + j] !== t[j]) continue outer;
+      return true;
+    }
+    return false;
+  }
+
+  // Where the first encrypted record starts: after the connection setup.
+  function encryptedStart(part) {
+    let at = 0;
+    for (const [type, size] of part.records) { if (type === 'application data') return at; at += 5 + size; }
+    return 0;
+  }
+
+  const ROWS = 22, PER_ROW = 8;
+  function hexDump(bytes, from) {
+    const lines = [];
+    for (let r = 0; r < ROWS && from + r * PER_ROW < bytes.length; r++) {
+      const row = bytes.slice(from + r * PER_ROW, from + (r + 1) * PER_ROW);
+      const hex = [...row].map(b => b.toString(16).padStart(2, '0')).join(' ').padEnd(PER_ROW * 3 - 1);
+      const text = [...row].map(b => (b > 32 && b < 127 ? String.fromCharCode(b) : '·')).join('');
+      lines.push(`${escapeHtml(hex)}  <span class="hx">${escapeHtml(text)}</span>`);
+    }
+    return lines.join('\n');
+  }
+
+  // Readable HTTP message with the searched values marked.
+  function readable(bytes, terms) {
+    let html = escapeHtml(new TextDecoder().decode(bytes).replace(/\r\n/g, '\n').trim());
+    terms.forEach(([, v]) => { html = html.split(escapeHtml(v)).join(`<mark>${escapeHtml(v)}</mark>`); });
+    return html;
+  }
+
+  function renderWire() {
+    const { d, mtc, moj } = wire, side = wireSide, req = side === 'request';
+    const terms = (req
+      ? [['Document number', d.card], ['Full name', d.name], ['Date of birth', d.birth]]
+      : [['Document number', d.card], ['Answer', (d.body || {}).status]]).filter(t => t[1]);
+    const a = bytesOf(mtc.plain[side]), c = bytesOf(moj.plain[side]);
+    const enc = mtc.secure[side], far = moj.secure && moj.secure[side], b = bytesOf(enc);
+    const setup = encryptedStart(enc), same = far && far.sha256 === enc.sha256;
+    const tls = mtc.secure.tls;
+    const arrow = (l, r) => (req ? `${l} → ${r}` : `${r} → ${l}`);
+    const col = (cls, title, where, badge, code, note) => `<div class="wire-col ${cls}"><div class="log-head"><span class="log-icon">${icon(cls === 'secret' ? 'lock' : 'book')}</span>`
+      + `<div><strong>${escapeHtml(title)}</strong><small>${escapeHtml(T(where))}</small></div>${badge}</div><pre><code>${code}</code></pre><p class="wire-note">${note}</p></div>`;
+    const open = `<span class="status checking">${escapeHtml(T('readable'))}</span>`;
+    const closed = `<span class="status up">${escapeHtml(T('encrypted'))}</span>`;
+    const cell = yes => (yes ? `<td class="found">${escapeHtml(T('found'))}</td>` : `<td class="hidden-ok">${escapeHtml(T('not found'))}</td>`);
+    const local = n => escapeHtml(T('{n} bytes, plain HTTP on the local network', { n: num(n) }));
+    wireBody.innerHTML = `<div class="wire-grid">`
+      + col('', arrow('DNTT', 'ss-mtc'), 'inside MTC', open, readable(a, terms), local(mtc.plain[side].bytes))
+      + col('secret', arrow('ss-mtc', 'ss-moj'), 'between the ministries', closed, hexDump(b, setup),
+        escapeHtml(T('First {shown} of {n} encrypted bytes.', { shown: Math.min(ROWS * PER_ROW, b.length - setup), n: num(b.length - setup) }) + (tls ? ` ${tls.version} · ${tls.cipher}` : '')))
+      + col('', arrow('ss-moj', 'DNRN'), 'inside MOJ', open, readable(c, terms), local(moj.plain[side].bytes))
+      + `</div><div class="table-card"><table class="wire-search"><thead><tr><th>${escapeHtml(T('Search in every captured byte'))}</th><th>${arrow('DNTT', 'ss-mtc')}</th><th>${arrow('ss-mtc', 'ss-moj')}</th><th>${arrow('ss-moj', 'DNRN')}</th></tr></thead><tbody>`
+      + terms.map(([label, v]) => `<tr><td>${escapeHtml(T(label))} <code>${escapeHtml(v)}</code></td>${cell(contains(a, v))}${cell(contains(b, v))}${cell(contains(c, v))}</tr>`).join('')
+      + `</tbody></table></div><p class="wire-proof">${same
+        ? `${icon('check')} <span>${T('<strong>Same bytes at both ends.</strong> ss-mtc and ss-moj both captured {n} bytes with the SHA-256 {hash}.', { n: num(enc.bytes), hash: `<code>${enc.sha256.slice(0, 24)}…</code>` })}</span>`
+        : `${icon('alert')} <span>${escapeHtml(T(far ? 'The captures at the two ends differ: another message used the connection at the same time. Run it again.' : 'The other end of the connection was not captured. Run it again.'))}</span>`}</p>`;
+  }
+
+  async function fetchWire(d) {
+    const mine = ++wireRun;
+    const say = text => { if (mine === wireRun) wireBody.innerHTML = `<p class="logs-empty">${escapeHtml(T(text))}</p>`; };
+    if (!d || !d.xroadId) return say('X-Road stopped this request before the exchange was completed, so there is nothing to compare.');
+    const get = async url => { const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
+    try {
+      const at = '/exchange/' + encodeURIComponent(d.xroadId);
+      const mtc = await get('/demo/wire/mtc' + at);
+      if (!mtc.secure) return say('The encrypted connection of this exchange was not captured. Run it again.');
+      const moj = await get('/demo/wire/moj' + at + `?conn=${encodeURIComponent(mtc.secure.conn)}&from=${mtc.from}&to=${mtc.to}`);
+      if (mine !== wireRun) return;
+      wire = { d, mtc, moj };
+      renderWire();
+    } catch {
+      say('The capture is not available. Start it with: docker compose up -d wire-mtc wire-moj');
+    }
   }
 
   // ---------- Server logs ----------
@@ -669,10 +800,14 @@ POST https://ss-moj:5500/
       cls = 'error'; ic = 'alert';
       title = T('Exchange stopped by X-Road');
       text = `${escapeHtml(h.long)}${d.error ? ` <code>${escapeHtml(d.error.type)}</code>` : ''}`;
+    } else if (d.body && d.body.status === 'HOLDER_MISMATCH') {
+      cls = 'invalid'; ic = 'x';
+      title = T("This is not the applicant's document");
+      text = escapeHtml(T('The number exists, but the name or date of birth does not match the holder in the register. DNTT must not accept this document.'));
     } else if (d.body && d.body.valid) {
       cls = 'valid'; ic = 'check';
       title = T('{doc} is VALID', { doc: T(DOCS[d.doc].label) });
-      text = escapeHtml(T('{desc} Valid until {date}. DNTT can proceed with the driver\'s license application.', { desc: T(d.body.statusDescription), date: d.body.expiryDate || d.body.validUntil || '—' }));
+      text = escapeHtml(T('{desc} It belongs to the applicant. Valid until {date}. DNTT can proceed with the driver\'s license application.', { desc: T(d.body.statusDescription), date: d.body.expiryDate || d.body.validUntil || '—' }));
     } else {
       cls = 'invalid'; ic = 'x';
       const st = d.body ? d.body.status : 'UNKNOWN';

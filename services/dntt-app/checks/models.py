@@ -16,6 +16,7 @@ class DocumentCheck(models.Model):
         EXPIRED = "EXPIRED"
         CANCELLED = "CANCELLED"
         REVOKED = "REVOKED"
+        HOLDER_MISMATCH = "HOLDER_MISMATCH"
         NOT_FOUND = "NOT_FOUND"
         INVALID_NUMBER = "INVALID_NUMBER"
         # The exchange itself failed
@@ -24,6 +25,9 @@ class DocumentCheck(models.Model):
 
     document_type = models.CharField(max_length=20, choices=CHOICES, default=DEFAULT_TYPE)
     document_number = models.CharField(max_length=30, db_index=True)
+    # The applicant, as sent to DNRN. Blank in checks made before this existed.
+    full_name = models.CharField(max_length=200, blank=True)
+    birth_date = models.DateField(null=True, blank=True)
     outcome = models.CharField(max_length=20, choices=Outcome.choices)
     valid = models.BooleanField(null=True)
     expiry_date = models.DateField(null=True, blank=True)
@@ -56,6 +60,16 @@ class DocumentCheck(models.Model):
     @property
     def document(self):
         return DNRN_SERVICES[self.document_type]
+
+    @property
+    def request_body(self):
+        """The JSON DNTT sends to DNRN, or None for an older check without a holder."""
+        if not self.full_name or not self.birth_date:
+            return None
+        return {
+            self.document["number_field"]: self.document_number,
+            "holder": {"fullName": self.full_name, "dateOfBirth": self.birth_date.isoformat()},
+        }
 
     @property
     def tone(self):

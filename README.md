@@ -2,7 +2,7 @@
 
 This project demonstrates **interoperability** between two government institutions: they exchange data securely over **X-Road**, without building a point-to-point integration between them.
 
-**The scenario.** Before issuing or renewing a driver's license, DNTT (Direcção Nacional dos Transportes Terrestres, Ministry of Transport and Communications) asks DNRN (Direcção Nacional dos Registos e Notariado, Ministry of Justice) whether the applicant's identity card, passport and criminal record certificate are valid. DNRN answers with the status of the document only, never the holder's personal data.
+**The scenario.** Before issuing or renewing a driver's license, DNTT (Direcção Nacional dos Transportes Terrestres, Ministry of Transport and Communications) asks DNRN (Direcção Nacional dos Registos e Notariado, Ministry of Justice) whether the applicant's identity card, passport and criminal record certificate are valid and belong to the applicant. DNTT sends the document number with the applicant's full name and date of birth, because a number alone would also confirm somebody else's document. DNRN answers with the status of the document only, never the holder's personal data.
 
 **The data exchange.** Neither system calls the other directly. The DNTT app (service consumer) sends its request to its own Security Server, `ss-mtc`. The request goes to DNRN's Security Server, `ss-moj`, which passes it to the DNRN app (service provider). Every message is signed, encrypted in transit and logged on both sides, and DNRN decides which member may call which service.
 
@@ -33,7 +33,9 @@ The environment consists of the following containers, all attached to the bridge
 4. `ss-mtc`: Security Server for the service consumer (`niis/xroad-security-server-sidecar:7.8.3`).
 5. `dnrn-app`: DNRN app (Node.js, fictional data), the service provider information system on `ss-moj`. It offers the services `IdentityCard`, `Passport` and `CriminalRecord` (source in [`services/dnrn-app`](services/dnrn-app/README.md)). `ss-moj` reaches its API at `http://dnrn-app:8080`; its landing page, with a live view of the requests it receives, is at <http://localhost:8200>.
 6. `dntt-app`: DNTT app (Django REST framework), the service consumer information system on `ss-mtc`. It validates identity cards, passports and criminal record certificates with DNRN through `ss-mtc` and shows each exchange live (source in [`services/dntt-app`](services/dntt-app/README.md)), at <http://localhost:8100>.
-7. `portal`: demonstration portal (`nginx:1.27-alpine`) at <http://localhost:8000>: the landing page with links to both apps, a live demo where the browser plays the DNTT system for all three documents, live server status and the documentation.
+7. `portal`: demonstration portal (`nginx:1.27-alpine`) at <http://localhost:8300>: the landing page with links to both apps, a live demo where the browser plays the DNTT system for all three documents, live server status and the documentation.
+8. `cert-monitor`: read-only data for the **Certificates** page of the portal (source in [`services/cert-monitor`](services/cert-monitor/README.md)).
+9. `wire-mtc` and `wire-moj`: one listener beside each Security Server for **On the wire** in the live demo, which shows the encrypted bytes between the Security Servers next to the readable messages inside each ministry. For this demo only (source in [`services/wire-tap`](services/wire-tap/README.md)).
 
 Configuration and data are stored in named volumes, so you can recreate the containers without losing their state. See [Volumes and Resetting](#volumes-and-resetting).
 
@@ -101,7 +103,7 @@ The connection type of `DNTT` is HTTP.
 | DNTT app | <http://localhost:8100> | Service consumer. An officer validates an identity card, passport or criminal record certificate; the app sends the request through `ss-mtc`. | **Validate** (live view of the exchange, payload of each step), **History**, **API** (endpoints and source code) |
 | DNRN app | <http://localhost:8200> | Service provider. Answers through `ss-moj` from its register of fictional documents. | **Live** (requests as they are received, processed and returned, in step with the DNTT app), **API** (endpoints and source code), **Test data** |
 
-Open both side by side and validate a document in the DNTT app: the DNTT app shows the message travel through `ss-mtc` and `ss-moj`, with the times each server recorded, and the DNRN app shows the same request arrive, get checked and be answered. The **Live demo** of the portal (<http://localhost:8000/#demo>) plays the DNTT system in the browser and works the same way.
+Open both side by side and validate a document in the DNTT app: the DNTT app shows the message travel through `ss-mtc` and `ss-moj`, with the times each server recorded, and the DNRN app shows the same request arrive, get checked and be answered. The **Live demo** of the portal (<http://localhost:8300/#demo>) plays the DNTT system in the browser and works the same way. Its panel **On the wire** shows the real bytes of the exchange: readable from DNTT to `ss-mtc` and from `ss-moj` to DNRN, encrypted between the two Security Servers.
 
 The three screens follow one timeline, so the packet reaches DNRN on all of them at the same moment. The sender adds the header `X-DNTT-Sent-At` (the DNTT app, or nginx for the portal), which X-Road passes through unchanged, and the DNRN app uses it to know how long the request took to arrive.
 
@@ -125,7 +127,7 @@ The user interfaces are available at:
 
 | Component | Address | Credentials |
 | --- | --- | --- |
-| Demonstration portal and docs | <http://localhost:8000> | – |
+| Demonstration portal and docs | <http://localhost:8300> | – |
 | DNTT application (consumer) | <http://localhost:8100> | – |
 | DNRN register landing page (provider) | <http://localhost:8200> | – |
 | Central Server | <https://localhost:4000> | `xrd` / `secret` |
@@ -220,7 +222,10 @@ The connection type of the client subsystem decides which port to use. `DNTT` us
 JSON and XML responses are pretty-printed by [`scripts/format-response.py`](scripts/format-response.py), which runs in a `python:3.13.1-alpine` container, so Python doesn't need to be installed on the host: the script only needs bash and Docker. Response headers printed with `-i` and other content types, such as YAML, are shown unchanged. To print the response exactly as received, pass `--raw` as the first argument:
 
 ```bash
-scripts/send-request.sh --raw -H 'X-Road-Client: TEST/GOV/4321/DNTT' 'http://ss-mtc:8080/r1/TEST/GOV/1234/DNRN/IdentityCard/v1/identity-cards/1002345674/validity'
+scripts/send-request.sh --raw -H 'X-Road-Client: TEST/GOV/4321/DNTT' \
+  -H 'Content-Type: application/json' \
+  -d '{"cardNumber": "1002345674", "holder": {"fullName": "Maria Exemplo da Costa", "dateOfBirth": "1990-04-12"}}' \
+  'http://ss-mtc:8080/r1/TEST/GOV/1234/DNRN/IdentityCard/v2/identity-cards/validity'
 ```
 
 The first request downloads the curl and Python images, so it takes longer than the following ones.
@@ -228,19 +233,28 @@ The first request downloads the curl and Python images, so it takes longer than 
 Validate an identity card as DNTT:
 
 ```bash
-scripts/send-request.sh -i -H 'X-Road-Client: TEST/GOV/4321/DNTT' 'http://ss-mtc:8080/r1/TEST/GOV/1234/DNRN/IdentityCard/v1/identity-cards/1002345674/validity'
+scripts/send-request.sh -i -H 'X-Road-Client: TEST/GOV/4321/DNTT' \
+  -H 'Content-Type: application/json' \
+  -d '{"cardNumber": "1002345674", "holder": {"fullName": "Maria Exemplo da Costa", "dateOfBirth": "1990-04-12"}}' \
+  'http://ss-mtc:8080/r1/TEST/GOV/1234/DNRN/IdentityCard/v2/identity-cards/validity'
 ```
 
 Ask for a passport. `ss-moj` refuses it with `access_denied` until DNTT has access to `Passport`:
 
 ```bash
-scripts/send-request.sh -i -H 'X-Road-Client: TEST/GOV/4321/DNTT' 'http://ss-mtc:8080/r1/TEST/GOV/1234/DNRN/Passport/v1/passports/P1000017/validity'
+scripts/send-request.sh -i -H 'X-Road-Client: TEST/GOV/4321/DNTT' \
+  -H 'Content-Type: application/json' \
+  -d '{"passportNumber": "P1000017", "holder": {"fullName": "Maria Exemplo da Costa", "dateOfBirth": "1990-04-12"}}' \
+  'http://ss-mtc:8080/r1/TEST/GOV/1234/DNRN/Passport/v2/passports/validity'
 ```
 
 From the host, without the script, send the identity card request to port `2080`:
 
 ```bash
-curl -H 'X-Road-Client: TEST/GOV/4321/DNTT' 'http://localhost:2080/r1/TEST/GOV/1234/DNRN/IdentityCard/v1/identity-cards/1002345674/validity'
+curl -H 'X-Road-Client: TEST/GOV/4321/DNTT' \
+  -H 'Content-Type: application/json' \
+  -d '{"cardNumber": "1002345674", "holder": {"fullName": "Maria Exemplo da Costa", "dateOfBirth": "1990-04-12"}}' \
+  'http://localhost:2080/r1/TEST/GOV/1234/DNRN/IdentityCard/v2/identity-cards/validity'
 ```
 
 The current directory is mounted as the working directory, so `-d @file.xml` works for files under it but not for paths such as `../file.xml`.
@@ -255,7 +269,7 @@ More requests, with their responses, are in [Example Requests](docs/example-requ
 
 ## Adding Your Own Services
 
-The **Certificates** page of the portal (<http://localhost:8000/#certificates>) lists every certificate the test CA has issued, which ones are in use, and which need action. The data comes from the `cert-monitor` service, see [services/cert-monitor](services/cert-monitor/README.md).
+The **Certificates** page of the portal (<http://localhost:8300/#certificates>) lists every certificate the test CA has issued, which ones are in use, and which need action. The data comes from the `cert-monitor` service, see [services/cert-monitor](services/cert-monitor/README.md).
 
 For a real deployment (hardware, sizing, network, high availability and how more ministries join), see [Production Requirements](docs/production-requirements.md).
 

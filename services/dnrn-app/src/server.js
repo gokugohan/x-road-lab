@@ -31,13 +31,12 @@ const RECENT = [];
 const MAX_RECENT = 50;
 const counters = Object.fromEntries(services.map((s) => [s.id, { total: 0, viaXRoad: 0 }]));
 
-// '/v1/identity-cards/1002345674/validity' -> '/api/v1/identity-cards/'
-const PREFIXES = services.map((s) => ['/api' + s.examplePath.split('/').slice(0, 3).join('/') + '/', s]);
-
 function serviceForPath(urlPath) {
-  const hit = PREFIXES.find(([prefix]) => urlPath.startsWith(prefix));
-  return hit ? hit[1] : null;
+  return services.find((s) => urlPath === '/api' + s.path) || null;
 }
+
+// A request body that gets the answer VALID, from the test data.
+const exampleBody = (s) => ({ [s.numberField]: s.samples[0].number, holder: s.samples[0].holder });
 
 // Browsers watching the landing page (Server-Sent Events, GET /ui/events).
 const WATCHERS = new Set();
@@ -48,14 +47,15 @@ function broadcast(entry) {
 }
 
 // Records every API request: when it arrived, the X-Road headers ss-moj
-// added, the rules the register applied and the answer it returned.
+// added, the rules the register applied and the answer it returned. Names and
+// dates of birth are masked (see lib/documents.js).
 function recordRequests(req, res, next) {
   const receivedAt = new Date();
   const started = process.hrtime.bigint();
   res.on('finish', () => {
     const headers = {};
     for (const [k, v] of Object.entries(req.headers)) {
-      if (k.startsWith('x-road-') || ['host', 'user-agent', 'accept', 'x-dntt-sent-at'].includes(k)) headers[k] = v;
+      if (k.startsWith('x-road-') || ['host', 'user-agent', 'accept', 'content-type', 'content-length', 'x-dntt-sent-at'].includes(k)) headers[k] = v;
     }
     const urlPath = req.originalUrl.split('?')[0];
     // X-DNTT-Sent-At: epoch ms from the DNTT app, or seconds with a decimal
@@ -83,6 +83,7 @@ function recordRequests(req, res, next) {
       deliveryMs: sentAt ? receivedAt.getTime() - sentAt : null,
       transactionId: res.locals.transactionId || null,
       headers,
+      request: res.locals.request || null,
       steps: res.locals.steps || [],
       response: res.locals.result || null,
     };
@@ -113,7 +114,7 @@ function catalog() {
     xroadServiceId: `${PROVIDER}:${s.xroadServiceCode}`,
     serviceUrl: `${API_BASE}/api`,
     openapiUrl: `${API_BASE}/openapi/${s.openapi}`,
-    examplePath: s.examplePath,
+    exampleBody: exampleBody(s),
     records: s.records,
     requests: counters[s.id],
   }));
@@ -130,11 +131,11 @@ function endpointIndex() {
     xroadClientHeader: `X-Road-Client: ${XROAD_CLIENT}`,
     endpoints: services.map((s) => ({
       serviceCode: s.xroadServiceCode,
-      method: 'GET',
+      method: 'POST',
       path: '/api' + s.path,
       summary: s.summary,
       xroadUrl: XROAD_BASE + '/' + s.xroadServiceCode + s.path,
-      example: XROAD_BASE + '/' + s.xroadServiceCode + s.examplePath,
+      exampleBody: exampleBody(s),
       openapi: `${API_BASE}/openapi/${s.openapi}`,
     })),
     other: [
@@ -152,6 +153,7 @@ api.set('json spaces', 2);
 api.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 
 api.use('/api', recordRequests);
+api.use('/api', express.json({ limit: '4kb' }));
 for (const s of services) api.use('/api', s.router);
 api.get('/api/v1', (req, res) => res.json(endpointIndex()));
 
@@ -169,6 +171,9 @@ api.get('/debug/requests', (req, res) => res.json({ requests: RECENT.slice(0, 25
 
 api.use((req, res) => res.status(404).json({ error: 'NOT_FOUND', message: 'Unknown path ' + req.path }));
 api.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
+  if (err.status >= 400 && err.status < 500) {
+    return res.status(err.status).json({ error: 'INVALID_REQUEST', message: 'The body must be JSON, 4 KB at most' });
+  }
   console.error(err);
   res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Unexpected error in the DNRN register' });
 });
@@ -188,9 +193,9 @@ ui.get('/ui/overview', (req, res) => {
     services: catalog().map((c) => {
       const s = services.find((x) => x.id === c.id);
       // Expected answers for the test numbers, computed with the service's own logic.
-      const samples = s.samples.map((n) => {
-        const r = s.validate(n);
-        return { number: n, status: r.status, valid: r.valid, detail: r.reason || r.contentDescription || null };
+      const samples = s.samples.map(({ number, holder }) => {
+        const r = s.validate(number, holder);
+        return { number, holder, status: r.status, valid: r.valid, detail: r.reason || r.contentDescription || null };
       });
       return { ...c, samples };
     }),

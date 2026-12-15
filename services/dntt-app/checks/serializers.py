@@ -2,7 +2,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from .dnrn_services import CHOICES, DEFAULT_TYPE
-from .forms import check_number, clean_number
+from .forms import check_birth_date, check_number, clean_name, clean_number
 from .hints import OUTCOME_LABELS, fix_for
 from .models import DocumentCheck
 from .xroad import service_id
@@ -11,6 +11,20 @@ from .xroad import service_id
 class DocumentCheckRequestSerializer(serializers.Serializer):
     documentType = serializers.ChoiceField(choices=CHOICES, default=DEFAULT_TYPE)
     documentNumber = serializers.CharField(max_length=40)
+    fullName = serializers.CharField(max_length=200)
+    dateOfBirth = serializers.DateField()
+
+    def validate_fullName(self, value):
+        try:
+            return clean_name(value)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(exc.messages)
+
+    def validate_dateOfBirth(self, value):
+        try:
+            return check_birth_date(value)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(exc.messages)
 
     def validate_documentNumber(self, value):
         return clean_number(value)
@@ -27,6 +41,8 @@ class DocumentCheckSerializer(serializers.ModelSerializer):
     documentType = serializers.CharField(source="document_type")
     documentLabel = serializers.SerializerMethodField()
     documentNumber = serializers.CharField(source="document_number")
+    fullName = serializers.CharField(source="full_name")
+    dateOfBirth = serializers.DateField(source="birth_date")
     expiryDate = serializers.DateField(source="expiry_date")
     checkedAt = serializers.DateTimeField(source="created_at")
     outcomeLabel = serializers.SerializerMethodField()
@@ -35,7 +51,7 @@ class DocumentCheckSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = DocumentCheck
-        fields = ["id", "documentType", "documentLabel", "documentNumber", "outcome", "outcomeLabel", "valid",
+        fields = ["id", "documentType", "documentLabel", "documentNumber", "fullName", "dateOfBirth", "outcome", "outcomeLabel", "valid",
                   "expiryDate", "reason", "checkedAt", "xroad", "dnrnResponse"]
 
     def get_documentLabel(self, obj):
@@ -49,6 +65,7 @@ class DocumentCheckSerializer(serializers.ModelSerializer):
             "service": service_id(obj.document_type),
             "requestUrl": obj.request_url,
             "requestHeaders": obj.request_headers,
+            "requestBody": obj.request_body,
             "client": obj.request_headers.get("X-Road-Client"),
             "httpStatus": obj.http_status,
             "responseHeaders": obj.response_headers,

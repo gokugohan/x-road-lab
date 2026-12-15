@@ -1,11 +1,15 @@
 {
-  "_comment": "Fictional test data for the X-Road workshop. Card numbers are 10 digits; the last digit is a Luhn check digit. No real persons or documents.",
+  "_comment": "Fictional test data for the X-Road workshop. Card numbers are 10 digits; the last digit is a Luhn check digit. All names contain \"Exemplo\": no real persons or documents.",
   "records": [
-    { "cardNumber": "1002345674", "expiryDate": "2030-06-30" },
-    { "cardNumber": "1003456785", "expiryDate": "2028-11-15" },
-    { "cardNumber": "1004567895", "expiryDate": "2025-03-31" },
-    { "cardNumber": "1005678915", "expiryDate": "2029-01-20", "cancelled": true, "reason": "Reported lost" },
-    { "cardNumber": "1006789125", "expiryDate": "2027-08-09", "cancelled": true, "reason": "Replaced by a newer card" }
+    { "cardNumber": "1002345674", "holder": { "fullName": "Maria Exemplo da Costa", "dateOfBirth": "1990-04-12" }, "expiryDate": "2030-06-30" },
+    { "cardNumber": "1003456785", "holder": { "fullName": "João Exemplo Soares", "dateOfBirth": "1985-09-30" }, "expiryDate": "2028-11-15" },
+    { "cardNumber": "1004567895", "holder": { "fullName": "Ana Exemplo Pereira", "dateOfBirth": "1978-01-22" }, "expiryDate": "2025-03-31" },
+    { "cardNumber": "1005678915", "holder": { "fullName": "José Exemplo Martins", "dateOfBirth": "1995-07-03" }, "expiryDate": "2029-01-20", "cancelled": true, "reason": "Reported lost" },
+    { "cardNumber": "1006789125", "holder": { "fullName": "Teresa Exemplo Guterres", "dateOfBirth": "2001-12-18" }, "expiryDate": "2027-08-09", "cancelled": true, "reason": "Replaced by a newer card" }
   ],
-  "extraSamples": ["1007891235", "1002345675"]
+  "extraSamples": [
+    { "number": "1002345674", "holder": { "fullName": "João Exemplo Soares", "dateOfBirth": "1985-09-30" } },
+    { "number": "1007891235", "holder": { "fullName": "Maria Exemplo da Costa", "dateOfBirth": "1990-04-12" } },
+    { "number": "1002345675", "holder": { "fullName": "Maria Exemplo da Costa", "dateOfBirth": "1990-04-12" } }
+  ]
 }

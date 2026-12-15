@@ -14,6 +14,8 @@
   if (!form) return;
   const DOCS = JSON.parse($('#documents').textContent);
   const input = $('#document_number');
+  const nameInput = $('#full_name');
+  const birthInput = $('#birth_date');
   const btn = $('#validate-btn');
   const packet = $('#packet');
   const caption = $('#caption');
@@ -88,11 +90,17 @@
   }
 
   form.addEventListener('change', (e) => {
-    if (e.target.name === 'document_type') { setType(e.target.value); input.value = ''; input.focus(); }
+    if (e.target.name === 'document_type') { setType(e.target.value); input.value = ''; input.focus(); } // same applicant, next document
   });
   form.addEventListener('click', (e) => {
     const chip = e.target.closest('[data-number]');
-    if (chip) { input.value = chip.dataset.number; errorEl.hidden = true; input.focus(); }
+    if (chip) {
+      input.value = chip.dataset.number;
+      nameInput.value = chip.dataset.name;
+      birthInput.value = chip.dataset.birth;
+      errorEl.hidden = true;
+      btn.focus();
+    }
   });
 
   // ---------- Animation ----------
@@ -193,11 +201,14 @@
 
   function showResult(d) {
     const tone = d.outcome === 'VALID' ? 'ok' : (['EXPIRED', 'NOT_FOUND'].includes(d.outcome) ? 'warn' : 'bad');
-    const title = isFailed(d) ? 'Request failed' : `${d.documentLabel} is ${d.valid ? 'valid' : 'not valid'}`;
+    const title = isFailed(d) ? 'Request failed' : d.outcome === 'HOLDER_MISMATCH' ? "Not this person's document" : `${d.documentLabel} is ${d.valid ? 'valid' : 'not valid'}`;
     const rows = [
       ['Number', `<span class="mono">${esc(d.documentNumber)}</span>`],
+      d.fullName && ['Applicant', esc(d.fullName)],
+      d.fullName && ['Date of birth', esc(d.dateOfBirth)],
       ['Status', `<span class="pill ${tone}">${esc(d.outcomeLabel)}</span>`],
       d.expiryDate && ['Valid until', esc(d.expiryDate)],
+      d.outcome === 'HOLDER_MISMATCH' && ['Detail', 'The name or date of birth does not match the holder in the register.'],
       d.reason && ['Reason', esc(d.reason)],
       d.xroad.errorType && ['Error', `<span class="mono">${esc(d.xroad.errorType)}</span>`],
       d.xroad.messageId && ['Message ID', `<span class="mono">${esc(d.xroad.messageId)}</span>`],
@@ -226,8 +237,10 @@
 
   function requestText(d) {
     const u = new URL(d.xroad.requestUrl);
-    return [`GET ${u.pathname} HTTP/1.1`, `Host: ${u.host}`]
-      .concat(Object.entries(d.xroad.requestHeaders || {}).map(([k, v]) => `${k}: ${v}`)).join('\n');
+    const body = d.xroad.requestBody; // checks made before the holder was sent have none
+    return [`${body ? 'POST' : 'GET'} ${u.pathname} HTTP/1.1`, `Host: ${u.host}`]
+      .concat(Object.entries(d.xroad.requestHeaders || {}).map(([k, v]) => `${k}: ${v}`)).join('\n')
+      + (body ? '\n\n' + json(body) : '');
   }
 
   function responseText(d) {
@@ -284,7 +297,9 @@
         html += para('ss-moj calls the DNRN app on the internal network and adds the X-Road headers, so DNRN knows who is asking.');
         html += h.dnrn && h.dnrn.headers
           ? block('HTTP request received by DNRN', TAG.dnrn, [`${h.dnrn.method} ${h.dnrn.path} HTTP/${h.dnrn.httpVersion || '1.1'}`]
-            .concat(Object.entries(h.dnrn.headers).map(([k, v]) => `${k}: ${v}`)).join('\n'))
+            .concat(Object.entries(h.dnrn.headers).map(([k, v]) => `${k}: ${v}`)).join('\n')
+            + (h.dnrn.requestBody ? '\n\n' + json(h.dnrn.requestBody) : ''))
+            + (h.dnrn.requestBody ? para('<span class="muted">DNRN received the full name and date of birth. Its log masks them.</span>') : '')
           : pending(t, 'dnrn', 'DNRN');
         break;
       case 'process':
@@ -295,7 +310,7 @@
           : pending(t, 'dnrn', 'DNRN');
         break;
       case 'answer':
-        html += para('DNRN answers with only what DNTT needs: the status and the validity date. No name, address or photo leaves the register.');
+        html += para('DNRN answers with only what DNTT needs: whether the document is valid and belongs to this person. It never sends a name, address or photo, and for a wrong person it does not say what is different.');
         html += block('JSON response from DNRN', h.dnrn && h.dnrn.response ? TAG.dnrn : TAG.got, json((h.dnrn && h.dnrn.response) || d.dnrnResponse));
         break;
       case 'return':
@@ -376,6 +391,13 @@
       errorEl.hidden = false;
       return;
     }
+    const fullName = nameInput.value.trim().replace(/\s+/g, ' ');
+    if (!fullName || !birthInput.value) {
+      errorEl.textContent = "Enter the applicant's full name and date of birth, as printed on the document.";
+      errorEl.hidden = false;
+      (fullName ? birthInput : nameInput).focus();
+      return;
+    }
     errorEl.hidden = true;
 
     const mine = ++run;
@@ -389,7 +411,7 @@
     const answer = fetch('/api/v1/document-checks/', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ documentType: type, documentNumber: number }),
+      body: JSON.stringify({ documentType: type, documentNumber: number, fullName, dateOfBirth: birthInput.value }),
     }).then((r) => r.json()).then((d) => {
       if (!d.xroad) throw new Error(Object.values(d).flat().join(' ') || 'Unexpected answer');
       if (mine === run) {

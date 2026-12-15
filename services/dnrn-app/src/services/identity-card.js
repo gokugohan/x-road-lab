@@ -5,7 +5,7 @@
 // IdentityCard service already published on ss-moj keeps working.
 
 const express = require('express');
-const { ISSUER, loadDataset, luhnOk, nowIso, today, transactionId } = require('../lib/documents');
+const { ISSUER, checkHandler, holderMatches, loadDataset, luhnOk, nowIso, today, transactionId } = require('../lib/documents');
 
 const { records: CARDS, samples } = loadDataset('identity-cards.json', 'cardNumber');
 
@@ -13,18 +13,20 @@ const STATUS_TEXT = {
   VALID: 'The identity card is valid.',
   EXPIRED: 'The identity card has expired.',
   CANCELLED: 'The identity card has been canceled.',
+  HOLDER_MISMATCH: 'The name or date of birth does not match the holder of this document.',
   NOT_FOUND: 'No identity card with this number exists in the register.',
   INVALID_NUMBER: 'The number is not a valid identity card number (format or check digit).',
 };
 
 // steps (optional) receives each rule the register applied, for the live view.
-function validate(cardNumber, steps = []) {
+function validate(cardNumber, holder, steps = []) {
   const result = {
     cardNumber,
     documentType: 'BILHETE_DE_IDENTIDADE',
     valid: false,
     status: null,
     statusDescription: null,
+    holderMatches: null, // null: not checked
     expiryDate: null,
     issuer: ISSUER,
     checkedAt: nowIso(),
@@ -41,8 +43,15 @@ function validate(cardNumber, steps = []) {
   } else if (!card) {
     steps.push({ rule: 'Look up in the identity card register', ok: false, detail: 'not found' });
     status = 'NOT_FOUND';
+  } else if (!holderMatches(card, holder)) {
+    steps.push({ rule: 'Look up in the identity card register', ok: true, detail: 'found' });
+    steps.push({ rule: 'Name and date of birth match the holder', ok: false });
+    status = 'HOLDER_MISMATCH';
+    result.holderMatches = false;
   } else {
     steps.push({ rule: 'Look up in the identity card register', ok: true, detail: 'found' });
+    steps.push({ rule: 'Name and date of birth match the holder', ok: true });
+    result.holderMatches = true;
     result.expiryDate = card.expiryDate;
     steps.push({ rule: 'Not canceled', ok: !card.cancelled, detail: card.reason });
     if (card.cancelled) {
@@ -61,21 +70,16 @@ function validate(cardNumber, steps = []) {
 }
 
 const router = express.Router();
-router.get('/v1/identity-cards/:cardNumber/validity', (req, res) => {
-  const steps = [];
-  const result = validate(req.params.cardNumber, steps);
-  Object.assign(res.locals, { transactionId: result.transactionId, steps, result });
-  res.json(result);
-});
+router.post('/v2/identity-cards/validity', checkHandler('cardNumber', validate));
 
 module.exports = {
   id: 'identity-card',
   xroadServiceCode: 'IdentityCard',
   title: 'Identity card validation (Bilhete de Identidade)',
   openapi: 'identity-card.yaml',
-  path: '/v1/identity-cards/{cardNumber}/validity',
-  summary: 'Is this identity card valid?',
-  examplePath: '/v1/identity-cards/1002345674/validity',
+  path: '/v2/identity-cards/validity',
+  summary: 'Is this identity card valid, and does it belong to this person?',
+  numberField: 'cardNumber',
   records: CARDS.size,
   samples,
   router,

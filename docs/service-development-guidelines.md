@@ -36,9 +36,13 @@ Naming rules to agree on:
 The consumer sends an ordinary HTTP request to its own Security Server. The service ID goes in the URL and the client ID in a header:
 
 ```http
-GET http://ss-mtc:8080/r1/TEST/GOV/1234/DNRN/Passport/v1/passports/P1000017/validity
+POST http://ss-mtc:8080/r1/TEST/GOV/1234/DNRN/Passport/v2/passports/validity
 X-Road-Client: TEST/GOV/4321/DNTT
+Content-Type: application/json
 Accept: application/json
+
+{"passportNumber": "P1000017",
+ "holder": {"fullName": "Maria Exemplo da Costa", "dateOfBirth": "1990-04-12"}}
 ```
 
 - `/r1/` is the version of the X-Road REST protocol.
@@ -59,8 +63,8 @@ Other headers pass through unchanged; the workshop's `X-DNTT-Sent-At` header sho
 
 ### 3.2 Design rules
 
-- **Version in the path:** `/v1/passports/{number}/validity`. Add `/v2/` for incompatible changes and keep `/v1/` until all clients have moved.
-- **Resources and methods:** nouns in the path, HTTP methods for the action (`GET` reads, `POST` creates). `GET` must not change data.
+- **Version in the path:** `/v2/passports/validity`. Raise the version for incompatible changes and keep the old one until all clients have moved. Retire it at once if it is unsafe: version 1 of the DNRN services accepted a number without the person, so it was removed.
+- **Resources and methods:** nouns in the path, HTTP methods for the action (`GET` reads, `POST` creates). `GET` must not change data. Use `POST` also for a check that needs personal data in the body.
 - **JSON in UTF-8** with `Content-Type: application/json`. Field names in camelCase (`expiryDate`, `transactionId`).
 - **Dates in ISO 8601** (`2031-05-20`, `2026-12-04T10:15:00Z`). Codes in UPPER_SNAKE_CASE (`VALID`, `EXPIRED`, `REVOKED`).
 - **Errors** use HTTP status codes and a JSON body with a stable code and a readable message:
@@ -71,7 +75,9 @@ Other headers pass through unchanged; the workshop's `X-DNTT-Sent-At` header sho
 
   This is the same shape X-Road uses for its own errors. Clients can tell the two apart: X-Road errors come with HTTP 500 and the `X-Road-Error` header, for example `server.serverproxy.access_denied`.
 - **Business answers are not errors.** "The passport is expired" is a `200` with `"status": "EXPIRED"`. Use 4xx and 5xx only when the request itself failed.
-- **Do not put personal data in the path or query string if you can avoid it.** Paths end up in logs; prefer a `POST` body for search criteria such as names.
+- **Check the person, not only the number.** "Document P1000017 is valid" says nothing about who presented it. Ask for the holder's full name and date of birth as well, and answer whether they match. Compare names without case, accents and extra spaces.
+- **Say nothing more to a wrong person.** Answer that the details do not match, not which one, and leave out every other field of the document. Otherwise the service can be used to look up or guess somebody's data.
+- **Do not put personal data in the path or query string.** Paths end up in logs, including the monitoring records of both Security Servers. Use a `POST` body, as the DNRN services do, and mask names and dates of birth in your own logs.
 - **Keep responses small.** X-Road signs and logs every message, so large responses cost time and storage. Page long lists.
 
 ### 3.3 Description
@@ -104,7 +110,7 @@ The consumer posts a SOAP 1.1 envelope to its own Security Server. The X-Road he
     <xrd:service id:objectType="SERVICE">
       <id:xRoadInstance>TEST</id:xRoadInstance><id:memberClass>GOV</id:memberClass>
       <id:memberCode>1234</id:memberCode><id:subsystemCode>DNRN</id:subsystemCode>
-      <id:serviceCode>getPassportValidity</id:serviceCode><id:serviceVersion>v1</id:serviceVersion>
+      <id:serviceCode>getPassportValidity</id:serviceCode><id:serviceVersion>v2</id:serviceVersion>
     </xrd:service>
     <xrd:id>4f1c2a9e-6d0b-4c2e-9a77-1e5b8f0c3d21</xrd:id>
     <xrd:userId>officer-17</xrd:userId>
@@ -113,6 +119,8 @@ The consumer posts a SOAP 1.1 envelope to its own Security Server. The X-Road he
   <soapenv:Body>
     <prod:getPassportValidity xmlns:prod="http://dnrn.test/producer">
       <prod:passportNumber>P1000017</prod:passportNumber>
+      <prod:fullName>Maria Exemplo da Costa</prod:fullName>
+      <prod:dateOfBirth>1990-04-12</prod:dateOfBirth>
     </prod:getPassportValidity>
   </soapenv:Body>
 </soapenv:Envelope>
@@ -125,7 +133,7 @@ The workshop's [`requests/getRandom.xml`](../requests/getRandom.xml) is a workin
 - **Document/literal wrapped style:** the body holds one element named after the operation, and the response one element named after the operation plus `Response`.
 - **Copy the X-Road header into the response.** The provider returns the same `client`, `service`, `id`, `userId` and `protocolVersion` elements it received. The Security Server checks this.
 - **`protocolVersion` is `4.0`.** A new, unique `xrd:id` for every request (a UUID).
-- **Service code** is the operation name (`getPassportValidity`); **service version** goes in `serviceVersion` (`v1`) and in the WSDL.
+- **Service code** is the operation name (`getPassportValidity`); **service version** goes in `serviceVersion` (`v2`) and in the WSDL.
 - **Content type** `text/xml; charset=UTF-8`. Use attachments (multipart, SOAP with Attachments or MTOM) for binary data, not base64 in the body, when files are large.
 - **Errors** as a SOAP Fault with a stable `faultcode` and a readable `faultstring`. As in REST, "document expired" is a normal response, not a fault.
 

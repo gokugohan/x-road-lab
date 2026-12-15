@@ -1,6 +1,6 @@
 # Certificate monitor
 
-Read-only service behind the **Certificates** page of the portal (<http://localhost:8000/#certificates>). Every 30 seconds it combines:
+Read-only service behind the **Certificates** page of the portal (<http://localhost:8300/#certificates>). Every 30 seconds it combines:
 
 | Source | Tells |
 |---|---|
@@ -8,7 +8,7 @@ Read-only service behind the **Certificates** page of the portal (<http://localh
 | OCSP responder (`http://ca:8888`) | The status Security Servers get right now |
 | Global configuration (`http://cs/internalconf?version=6`) | Registered authentication certificates, members and approved trust services |
 
-API, base URL `http://localhost:8000/certificates`: `GET /api/v1/` (endpoint list), `GET /api/v1/certificates`.
+API, base URL `http://localhost:8300/certificates`: `GET /api/v1/` (endpoint list), `GET /api/v1/certificates`.
 
 ## Rules
 

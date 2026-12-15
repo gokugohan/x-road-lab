@@ -85,9 +85,9 @@
   ];
 
   const COMMANDS = [
-    ['Validate an identity card as DNTT (through X-Road)', "scripts/send-request.sh -i -H 'X-Road-Client: TEST/GOV/4321/DNTT' 'http://ss-mtc:8080/r1/TEST/GOV/1234/DNRN/IdentityCard/v1/identity-cards/1002345674/validity'"],
+    ['Validate an identity card as DNTT (through X-Road)', `scripts/send-request.sh -i -H 'X-Road-Client: TEST/GOV/4321/DNTT' -H 'Content-Type: application/json' -d '{"cardNumber": "1002345674", "holder": {"fullName": "Maria Exemplo da Costa", "dateOfBirth": "1990-04-12"}}' 'http://ss-mtc:8080/r1/TEST/GOV/1234/DNRN/IdentityCard/v2/identity-cards/validity'`],
     ['List the services DNTT may call on DNRN', "scripts/send-request.sh -H 'X-Road-Client: TEST/GOV/4321/DNTT' 'http://ss-mtc:8080/r1/TEST/GOV/1234/DNRN/allowedMethods'"],
-    ['Ask for a passport as DNTT (refused: no access right)', "scripts/send-request.sh -i -H 'X-Road-Client: TEST/GOV/4321/DNTT' 'http://ss-mtc:8080/r1/TEST/GOV/1234/DNRN/Passport/v1/passports/P1000017/validity'"],
+    ['Ask for a passport as DNTT (refused: no access right)', `scripts/send-request.sh -i -H 'X-Road-Client: TEST/GOV/4321/DNTT' -H 'Content-Type: application/json' -d '{"passportNumber": "P1000017", "holder": {"fullName": "Maria Exemplo da Costa", "dateOfBirth": "1990-04-12"}}' 'http://ss-mtc:8080/r1/TEST/GOV/1234/DNRN/Passport/v2/passports/validity'`],
     ['Follow the logs of a server', 'docker logs -f ss-moj'],
     ['Empty the OCSP cache of a Security Server', 'scripts/clear-ocsp-cache.sh ss-moj'],
   ];
