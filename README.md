@@ -49,6 +49,12 @@ Start the environment from the repository root:
 docker compose up -d
 ```
 
+After the environment is configured, start it with [`scripts/start-demo.sh`](scripts/start-demo.sh) instead. The script runs `docker compose up -d`, waits for the Central Server and both Security Servers, which can take about 6 minutes, and empties the OCSP caches if a Security Server reports that it has no authentication certificate, which is usual after a restart. It then checks the X-Road path and lists the services that DNTT may call:
+
+```bash
+scripts/start-demo.sh
+```
+
 Follow the logs of all containers:
 
 ```bash
