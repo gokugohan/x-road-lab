@@ -21,6 +21,7 @@
         <a href="#demo" data-tab="demo"><i data-icon="play"></i><span>Live demo</span></a>
         <a href="#how" data-tab="how"><i data-icon="shield"></i><span>How it works</span></a>
         <a href="#environment" data-tab="environment"><i data-icon="server"></i><span>Environment</span></a>
+        <a href="#certificates" data-tab="certificates"><i data-icon="award"></i><span>Certificates</span></a>
         <a href="#materials" data-tab="materials"><i data-icon="book"></i><span>Materials</span></a>
         <a href="docs.html?doc=guide"><i data-icon="filecheck"></i><span>Guide</span></a>
       </nav>
@@ -993,6 +994,36 @@ var data = (string?)doc.Descendants(p + "data").FirstOrDefault();
       </div>
     </section>
 
+    <!-- ===================== Certificates ===================== -->
+    <section data-view="certificates" hidden>
+      <div class="section-head compact">
+        <div>
+          <span class="eyebrow">Certificates</span>
+          <h2>Certificates issued by the X-Road CA</h2>
+          <p class="section-lead" id="cert-checked">Loading…</p>
+        </div>
+        <div class="mode-switch" id="cert-filter" role="group" aria-label="Show">
+          <button type="button" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" data-filter="in_use" aria-pressed="false">In use</button>
+          <button type="button" data-filter="action" aria-pressed="false">Needs action</button>
+        </div>
+      </div>
+      <div class="kpis cert-kpis">
+        <div class="kpi"><div class="kpi-value" id="cert-issued">–</div><div class="kpi-label">Issued</div></div>
+        <div class="kpi"><div class="kpi-value" id="cert-in-use">–</div><div class="kpi-label">In use</div></div>
+        <div class="kpi"><div class="kpi-value" id="cert-action">–</div><div class="kpi-label">Need action</div></div>
+        <div class="kpi"><div class="kpi-value" id="cert-next">–</div><div class="kpi-label">Next expiry, in use</div></div>
+      </div>
+      <div id="cert-problems" role="status"></div>
+      <div class="card table-card">
+        <table class="cert-table">
+          <thead><tr><th>Status</th><th>Certificate</th><th>Type</th><th>Issued</th><th>Expires</th><th>OCSP</th><th></th></tr></thead>
+          <tbody id="cert-rows"></tbody>
+        </table>
+      </div>
+      <p class="muted cert-api">Data: <a href="/certificates/api/v1/certificates"><code>GET /certificates/api/v1/certificates</code></a></p>
+    </section>
+
     <!-- ===================== Materials ===================== -->
     <section data-view="materials" hidden>
       <div class="section-head compact">
@@ -1105,6 +1136,7 @@ var data = (string?)doc.Descendants(p + "data").FirstOrDefault();
   <script src="assets/i18n.js"></script>
   <script src="assets/common.js"></script>
   <script src="assets/home.js"></script>
+  <script src="assets/certificates.js"></script>
   <script src="assets/demo.js"></script>
 </body>
 </html>

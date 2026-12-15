@@ -249,6 +249,8 @@ More requests, with their responses, are in [Example Requests](docs/example-requ
 
 ## Adding Your Own Services
 
+The **Certificates** page of the portal (<http://localhost:8000/#certificates>) lists every certificate the test CA has issued, which ones are in use, and which need action. The data comes from the `cert-monitor` service, see [services/cert-monitor](services/cert-monitor/README.md).
+
 For a real deployment (hardware, sizing, network, high availability and how more ministries join), see [Production Requirements](docs/production-requirements.md).
 
 For rules on designing REST and SOAP services and clients that work in an X-Road ecosystem (identifiers, versioning, errors, descriptions, logging, and a compatibility checklist), see the [Service Development Guidelines](docs/service-development-guidelines.md).

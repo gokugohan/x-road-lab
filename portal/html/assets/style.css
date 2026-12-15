@@ -998,3 +998,19 @@ details.messages + details.messages { border-top: 1px solid var(--border); }
   .xd-arrow { transform: rotate(90deg); justify-self: center; }
 }
 pre, code { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+
+/* Certificates */
+.cert-kpis { grid-template-columns: repeat(4, 1fr); margin-bottom: 14px; }
+.cert-kpis .kpi { background: var(--surface); }
+.status.inactive { color: var(--muted); background: var(--surface-2); border-color: var(--border); }
+.cert-table .status { white-space: nowrap; }
+.cert-table td { font-variant-numeric: tabular-nums; }
+.cert-table td small { display: block; color: var(--muted); font-size: 12.5px; }
+.cert-table tr.inactive td { color: var(--muted); }
+.cert-detail dl { display: grid; grid-template-columns: 130px 1fr; gap: 4px 14px; margin: 0; font-size: 13px; }
+.cert-detail dt { color: var(--muted); }
+.cert-detail dd { margin: 0; overflow-wrap: anywhere; }
+.cert-detail td, .cert-detail:hover td { background: var(--surface-2); }
+.cert-problem { border: 1px solid var(--warn-bd); background: var(--warn-bg); color: var(--warn); border-radius: var(--radius-sm); padding: 9px 14px; margin-bottom: 10px; font-size: 13.5px; }
+.cert-api { font-size: 12.5px; margin: 12px 0 0; }
+@media (max-width: 900px) { .cert-kpis { grid-template-columns: 1fr 1fr; } }

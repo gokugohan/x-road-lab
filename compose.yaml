@@ -140,6 +140,29 @@ services:
     depends_on:
       - ss-mtc
 
+  cert-monitor:
+    # Certificate dashboard data for the portal (http://localhost:8000/#certificates).
+    # Reads the CA's records, asks the CA's OCSP responder and downloads the
+    # global configuration from the Central Server. Changes nothing. The CA's
+    # private key directory is hidden behind an empty tmpfs.
+    # Source in services/cert-monitor.
+    build: ./services/cert-monitor
+    image: xroad-workshop/cert-monitor:1.0
+    container_name: cert-monitor
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ca-volume:/data/ca:ro
+    tmpfs:
+      - /data/ca/CA/private:size=4k,mode=0000
+    networks:
+      - xroad-network
+    depends_on:
+      - ca
+
   portal:
     image: nginx:1.27-alpine
     container_name: portal

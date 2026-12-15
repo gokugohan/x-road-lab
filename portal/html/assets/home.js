@@ -216,7 +216,7 @@
   // ---------- Tabs ----------
   // Each view is a set of elements with data-view; the URL hash selects one.
   // Older anchors (#usecase, #infrastructure, ...) map to their new tab.
-  const TABS = ['overview', 'demo', 'how', 'environment', 'materials'];
+  const TABS = ['overview', 'demo', 'how', 'environment', 'certificates', 'materials'];
   const ALIASES = { usecase: 'overview', infrastructure: 'environment', resources: 'materials', workshop: 'materials' };
   const navLinks = [...document.querySelectorAll('.nav a[data-tab]')];
   function showTab(scroll) {
