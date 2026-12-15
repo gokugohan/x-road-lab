@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  WSDL of the DNRN passport check (SOAP). The parts an X-Road Security Server
+  needs are marked "X-Road". {SERVICE_URL} is filled in by server.py.
+-->
+<wsdl:definitions xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+                  xmlns:tns="http://dnrn.test/passport"
+                  xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"
+                  xmlns:xrd="http://x-road.eu/xsd/xroad.xsd"
+                  xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+                  name="dnrnPassport" targetNamespace="http://dnrn.test/passport">
+  <wsdl:types>
+    <xsd:schema elementFormDefault="qualified" targetNamespace="http://dnrn.test/passport">
+      <!-- X-Road: the header elements client, service, id, ... -->
+      <xsd:import namespace="http://x-road.eu/xsd/xroad.xsd" schemaLocation="http://x-road.eu/xsd/xroad.xsd"/>
+
+      <xsd:element name="getPassportValidity">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="passportNumber" type="xsd:string">
+              <xsd:annotation>
+                <xsd:documentation>Passport number: one letter (P, D or S) and 7 digits.</xsd:documentation>
+                <xsd:appinfo><xrd:title xml:lang="en">Passport number</xrd:title></xsd:appinfo>
+              </xsd:annotation>
+            </xsd:element>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+
+      <xsd:element name="getPassportValidityResponse">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="passportNumber" type="xsd:string"/>
+            <xsd:element name="valid" type="xsd:boolean"/>
+            <xsd:element name="status">
+              <xsd:simpleType>
+                <xsd:restriction base="xsd:string">
+                  <xsd:enumeration value="VALID"/>
+                  <xsd:enumeration value="EXPIRED"/>
+                  <xsd:enumeration value="CANCELLED"/>
+                  <xsd:enumeration value="NOT_FOUND"/>
+                  <xsd:enumeration value="INVALID_NUMBER"/>
+                </xsd:restriction>
+              </xsd:simpleType>
+            </xsd:element>
+            <xsd:element name="passportType" type="xsd:string" minOccurs="0"/>
+            <xsd:element name="expiryDate" type="xsd:date" minOccurs="0"/>
+            <xsd:element name="reason" type="xsd:string" minOccurs="0"/>
+            <xsd:element name="checkedAt" type="xsd:dateTime"/>
+            <xsd:element name="transactionId" type="xsd:string"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+    </xsd:schema>
+  </wsdl:types>
+
+  <!-- X-Road: the header of every request and response -->
+  <wsdl:message name="requestheader">
+    <wsdl:part name="client" element="xrd:client"/>
+    <wsdl:part name="service" element="xrd:service"/>
+    <wsdl:part name="userId" element="xrd:userId"/>
+    <wsdl:part name="id" element="xrd:id"/>
+    <wsdl:part name="issue" element="xrd:issue"/>
+    <wsdl:part name="protocolVersion" element="xrd:protocolVersion"/>
+  </wsdl:message>
+
+  <wsdl:message name="getPassportValidity">
+    <wsdl:part name="body" element="tns:getPassportValidity"/>
+  </wsdl:message>
+  <wsdl:message name="getPassportValidityResponse">
+    <wsdl:part name="body" element="tns:getPassportValidityResponse"/>
+  </wsdl:message>
+
+  <wsdl:portType name="dnrnPassportPortType">
+    <wsdl:operation name="getPassportValidity">
+      <wsdl:documentation>Is this passport valid? Returns the status and expiry, never personal data.</wsdl:documentation>
+      <wsdl:input message="tns:getPassportValidity"/>
+      <wsdl:output message="tns:getPassportValidityResponse"/>
+    </wsdl:operation>
+  </wsdl:portType>
+
+  <wsdl:binding name="dnrnPassportBinding" type="tns:dnrnPassportPortType">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="getPassportValidity">
+      <soap:operation soapAction="" style="document"/>
+      <!-- X-Road: the service version, part of the service ID -->
+      <xrd:version>v1</xrd:version>
+      <wsdl:input>
+        <soap:body parts="body" use="literal"/>
+        <soap:header message="tns:requestheader" part="client" use="literal"/>
+        <soap:header message="tns:requestheader" part="service" use="literal"/>
+        <soap:header message="tns:requestheader" part="userId" use="literal"/>
+        <soap:header message="tns:requestheader" part="id" use="literal"/>
+        <soap:header message="tns:requestheader" part="issue" use="literal"/>
+        <soap:header message="tns:requestheader" part="protocolVersion" use="literal"/>
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body parts="body" use="literal"/>
+        <soap:header message="tns:requestheader" part="client" use="literal"/>
+        <soap:header message="tns:requestheader" part="service" use="literal"/>
+        <soap:header message="tns:requestheader" part="userId" use="literal"/>
+        <soap:header message="tns:requestheader" part="id" use="literal"/>
+        <soap:header message="tns:requestheader" part="issue" use="literal"/>
+        <soap:header message="tns:requestheader" part="protocolVersion" use="literal"/>
+      </wsdl:output>
+    </wsdl:operation>
+  </wsdl:binding>
+
+  <wsdl:service name="dnrnPassport">
+    <wsdl:port binding="tns:dnrnPassportBinding" name="dnrnPassportPort">
+      <!-- X-Road: becomes the service URL on the Security Server -->
+      <soap:address location="{SERVICE_URL}"/>
+    </wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>
