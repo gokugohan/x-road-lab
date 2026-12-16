@@ -1,0 +1,137 @@
+# OpenAPI template for an API published on X-Road.
+# Replace the land title example with your own service. Use test data only.
+openapi: 3.0.3
+info:
+  title: Land Title Check
+  version: "1.0.0"
+  description: >-
+    Confirms whether a land title is registered and belongs to a person.
+    Used by institutions that need proof of ownership.
+  contact:
+    name: Land Registry API support
+    email: api-support@example.org
+servers:
+  # The address your own Security Server calls. Never a public address.
+  - url: https://land-registry.internal.example/api
+    description: Land Registry information system
+paths:
+  /v1/land-titles/ownership:
+    post:
+      operationId: checkLandTitleOwnership
+      summary: Check whether a land title belongs to this person
+      parameters:
+        - $ref: "#/components/parameters/XRoadClient"
+        - $ref: "#/components/parameters/XRoadUserId"
+      requestBody:
+        required: true
+        description: The land title and the person who claims to own it.
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OwnershipCheck"
+            example:
+              titleNumber: LT-000123
+              ownerName: Maria Exemplo da Costa
+      responses:
+        "200":
+          description: The check was made. Read "status" for the result.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnershipResult"
+              example:
+                titleNumber: LT-000123
+                status: OWNER_CONFIRMED
+                checkedAt: "2026-12-16T10:15:00Z"
+        "400":
+          description: A field is missing or malformed.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example:
+                type: urn:land-registry:problem:invalid-request
+                title: Invalid request
+                status: 400
+                detail: titleNumber is required
+                instance: 5ea48ae9-15c1-465a-be15-9b6ef2c7ef4a
+        "500":
+          description: Unexpected error in the Land Registry. Try again later.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example:
+                type: urn:land-registry:problem:internal-error
+                title: Internal error
+                status: 500
+                instance: 5ea48ae9-15c1-465a-be15-9b6ef2c7ef4a
+components:
+  parameters:
+    XRoadClient:
+      name: X-Road-Client
+      in: header
+      required: true
+      description: The subsystem that makes the request, as INSTANCE/CLASS/MEMBER/SUBSYSTEM.
+      schema:
+        type: string
+      example: TEST/GOV/4321/DNTT
+    XRoadUserId:
+      name: X-Road-UserId
+      in: header
+      required: true
+      description: The officer who makes the request, starting with the ISO country code.
+      schema:
+        type: string
+      example: TL-officer-17
+  schemas:
+    OwnershipCheck:
+      type: object
+      description: A land title and the person who claims to own it.
+      required: [titleNumber, ownerName]
+      properties:
+        titleNumber:
+          type: string
+          pattern: "^LT-[0-9]{6}$"
+          description: Number printed on the land title.
+        ownerName:
+          type: string
+          maxLength: 200
+          description: Full name of the person.
+    OwnershipResult:
+      type: object
+      description: Result of the check.
+      required: [titleNumber, status, checkedAt]
+      properties:
+        titleNumber:
+          type: string
+          description: The number that was checked.
+        status:
+          type: string
+          enum: [OWNER_CONFIRMED, NOT_THE_OWNER, NOT_FOUND]
+          description: Result of the check.
+        checkedAt:
+          type: string
+          format: date-time
+          description: When the check was made, in UTC.
+    Problem:
+      type: object
+      description: An error of this API, as Problem Details (RFC 9457).
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          format: uri
+          description: Stable identifier of the kind of error.
+        title:
+          type: string
+          description: Short name of the error.
+        status:
+          type: integer
+          description: The HTTP status code.
+        detail:
+          type: string
+          description: What was wrong in this request. Never contains personal data.
+        instance:
+          type: string
+          description: The X-Road message ID of the request.

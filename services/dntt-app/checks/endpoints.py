@@ -11,5 +11,15 @@ ENDPOINTS = [
     {"method": "GET", "path": "/api/v1/document-checks/{id}/", "summary": "Get one check."},
     {"method": "GET", "path": "/api/v1/document-checks/{id}/trace/",
      "summary": "What ss-mtc, ss-moj and DNRN recorded about the check (X-Road operational data)."},
+    {"method": "POST", "path": "/api/v1/license-checks/",
+     "summary": "Company transport license: ask SERVE, the Tax Authority and DNRN over X-Road and store the decision.",
+     "body": '{"tin": "1000011", "representative": {"fullName": "Maria Exemplo da Costa", '
+             '"dateOfBirth": "1990-04-12"}, "cardNumber": "1002345674"}'},
+    {"method": "GET", "path": "/api/v1/license-checks/", "summary": "List earlier applications, newest first."},
+    {"method": "GET", "path": "/api/v1/license-checks/{id}/", "summary": "Get one application."},
+    {"method": "GET", "path": "/api/v1/license-checks/{id}/trace/",
+     "summary": "What ss-mtc, ss-moj and each institution recorded about the three messages."},
+    {"method": "GET", "path": "/api/v1/license-checks/{id}/wire/",
+     "summary": "The bytes on the network, readable and encrypted. Demo only, kept for 10 minutes."},
     {"method": "GET", "path": "/health", "summary": "Liveness check."},
 ]

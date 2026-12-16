@@ -1,0 +1,19 @@
+{
+  "name": "registry-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Simulated SERVE and Tax Authority services for the X-Road demonstration. Fictional data.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "yaml": "^2.6.0"
+  },
+  "license": "MIT"
+}

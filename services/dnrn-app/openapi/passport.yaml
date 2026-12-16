@@ -1,44 +1,167 @@
 openapi: 3.0.3
 info:
   title: DNRN Passport Validation
-  version: "2.0"
-  description: >
-    Checks a Timor-Leste passport against the DNRN register: whether it is
-    valid and whether it belongs to the person who presented it. Never returns
-    personal data. Workshop mock with fictional test data.
+  version: "2.1.0"
+  description: >-
+    Checks a Timor-Leste passport against the DNRN register: whether it is valid and whether it belongs to the person who presented it. Never returns personal data. Demonstration with fictional data.
+  contact:
+    name: DNRN API support (demonstration)
+    email: api-support@dnrn.example
 servers:
   - url: http://dnrn-app:8080/api
+    description: DNRN information system. Only the Security Server ss-moj calls this address.
+tags:
+  - name: Passport
+    description: Timor-Leste passports.
 paths:
   /v2/passports/validity:
     post:
       operationId: checkPassport
+      tags: [Passport]
       summary: Check whether a passport is valid and belongs to this person
+      description: >-
+        Compares the passport and its holder with the register. The personal data travels in the body, so it does not end up in URL logs.
+      parameters:
+        - $ref: "#/components/parameters/XRoadClient"
+        - $ref: "#/components/parameters/XRoadUserId"
+        - $ref: "#/components/parameters/XRoadId"
+        - $ref: "#/components/parameters/XRoadIssue"
       requestBody:
         required: true
+        description: The document number and the person who presented the document.
         content:
           application/json:
             schema:
               $ref: "#/components/schemas/DocumentCheck"
             example:
               passportNumber: "P1000017"
-              holder: { fullName: "Maria Exemplo da Costa", dateOfBirth: "1990-04-12" }
+              holder:
+                fullName: Maria Exemplo da Costa
+                dateOfBirth: "1990-04-12"
       responses:
         "200":
-          description: Validation result
+          description: The check was made. Read "status" for the result; an expired or unknown document is also a 200.
+          headers:
+            X-Road-Id:
+              $ref: "#/components/headers/XRoadId"
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/PassportValidationResult"
+                $ref: "#/components/schemas/PassportResult"
+              examples:
+                valid:
+                  summary: Valid document
+                  value:
+                    passportNumber: P1000017
+                    documentType: PASSAPORTE
+                    valid: true
+                    status: VALID
+                    statusDescription: The passport is valid.
+                    holderMatches: true
+                    passportType: ORDINARY
+                    expiryDate: "2031-04-30"
+                    issuer: DNRN - Direcção Nacional dos Registos e Notariado
+                    checkedAt: "2026-12-16T11:04:39Z"
+                    transactionId: DNRN-EA3588BB72C7
+                holderMismatch:
+                  summary: Wrong person
+                  value:
+                    passportNumber: P1000017
+                    documentType: PASSAPORTE
+                    valid: false
+                    status: HOLDER_MISMATCH
+                    statusDescription: The name or date of birth does not match the holder of this document.
+                    holderMatches: false
+                    issuer: DNRN - Direcção Nacional dos Registos e Notariado
+                    checkedAt: "2026-12-16T11:04:39Z"
+                    transactionId: DNRN-EA3588BB72C7
         "400":
-          description: A field is missing or malformed
+          description: The request is not valid JSON, or a field is missing or malformed. Correct it before sending it again.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example:
+                type: urn:dnrn:problem:invalid-request
+                title: Invalid request
+                status: 400
+                detail: holder.dateOfBirth is required (YYYY-MM-DD)
+                instance: 5ea48ae9-15c1-465a-be15-9b6ef2c7ef4a
+        "500":
+          description: Unexpected error in the DNRN register. Try again later.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example:
+                type: urn:dnrn:problem:internal-error
+                title: Internal error
+                status: 500
+                detail: Unexpected error in the DNRN register
+                instance: 5ea48ae9-15c1-465a-be15-9b6ef2c7ef4a
+        default:
+          description: X-Road refused or could not deliver the request. These answers come from a Security Server, not from DNRN, and always have the header X-Road-Error.
+          headers:
+            X-Road-Error:
+              description: The X-Road error type. Present only when the error happened in X-Road.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/XRoadError"
+              example:
+                type: server.serverproxy.access_denied
+                message: Request is not allowed
+                detail: 3c4d0f08-440f-417f-b935-bc801e103d51
 components:
+  parameters:
+    XRoadClient:
+      name: X-Road-Client
+      in: header
+      required: true
+      description: The subsystem that makes the request, as INSTANCE/CLASS/MEMBER/SUBSYSTEM.
+      schema:
+        type: string
+      example: TEST/GOV/4321/DNTT
+    XRoadUserId:
+      name: X-Road-UserId
+      in: header
+      required: false
+      description: The officer who makes the request, starting with the ISO country code. Send it always, so DNRN can audit who asked.
+      schema:
+        type: string
+      example: TL-officer-17
+    XRoadId:
+      name: X-Road-Id
+      in: header
+      required: false
+      description: Unique message ID (UUID). The Security Server creates one if it is missing.
+      schema:
+        type: string
+      example: 5ea48ae9-15c1-465a-be15-9b6ef2c7ef4a
+    XRoadIssue:
+      name: X-Road-Issue
+      in: header
+      required: false
+      description: The case or application that is the reason for the request.
+      schema:
+        type: string
+      example: DL-2026-00417
+  headers:
+    XRoadId:
+      description: The X-Road message ID, the same in the logs of both Security Servers.
+      schema:
+        type: string
   schemas:
     DocumentCheck:
       type: object
+      description: A document and the person who presented it.
       required: [passportNumber, holder]
       properties:
         passportNumber:
           type: string
+          maxLength: 40
           description: Passport number, one letter (P ordinary, D diplomatic, S service) and 7 digits.
         holder:
           type: object
@@ -49,28 +172,88 @@ components:
               type: string
               maxLength: 200
               description: Full name as printed on the document. Case, accents and extra spaces are ignored.
-            dateOfBirth: { type: string, format: date }
-    PassportValidationResult:
+            dateOfBirth:
+              type: string
+              format: date
+              description: Date of birth.
+    PassportResult:
       type: object
-      required: [passportNumber, valid, status, checkedAt]
+      description: Result of a passport check.
+      required: [passportNumber, documentType, valid, status, statusDescription, issuer, checkedAt, transactionId]
       properties:
-        passportNumber: { type: string }
-        documentType: { type: string, example: PASSAPORTE }
-        valid: { type: boolean }
+        passportNumber:
+          type: string
+          description: The number that was checked.
+        documentType:
+          type: string
+          enum: [PASSAPORTE]
+          description: Kind of document.
+        valid:
+          type: boolean
+          description: true only when the status is VALID.
         status:
           type: string
           enum: [VALID, EXPIRED, CANCELLED, HOLDER_MISMATCH, NOT_FOUND, INVALID_NUMBER]
-        statusDescription: { type: string }
+          description: Result of the check.
+        statusDescription:
+          type: string
+          description: The result in words, for people. Do not program against this text.
         holderMatches:
           type: boolean
-          nullable: true
-          description: Whether name and date of birth match the register. null when there was nothing to compare. When false, no other detail of the document is returned.
+          description: Whether the name and date of birth match the register. Absent when there was no document to compare with. When false, no other detail of the document is returned.
         passportType:
           type: string
-          nullable: true
           enum: [ORDINARY, DIPLOMATIC, SERVICE]
-        reason: { type: string, nullable: true }
-        expiryDate: { type: string, format: date, nullable: true }
-        issuer: { type: string }
-        checkedAt: { type: string, format: date-time }
-        transactionId: { type: string }
+          description: Kind of passport.
+        expiryDate:
+          type: string
+          format: date
+          description: Last day the document is valid.
+        reason:
+          type: string
+          description: Why the document was canceled.
+        issuer:
+          type: string
+          description: The institution that answered.
+        checkedAt:
+          type: string
+          format: date-time
+          description: When DNRN made the check, in UTC.
+        transactionId:
+          type: string
+          description: DNRN's own ID of the check, for audit and support.
+    Problem:
+      type: object
+      description: An error of this service, as Problem Details (RFC 9457).
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          format: uri
+          description: Stable identifier of the kind of error.
+        title:
+          type: string
+          description: Short name of the error.
+        status:
+          type: integer
+          description: The HTTP status code.
+        detail:
+          type: string
+          description: What was wrong in this request. Never contains personal data.
+        instance:
+          type: string
+          description: The X-Road message ID of the request.
+    XRoadError:
+      type: object
+      description: An error made by a Security Server.
+      required: [type, message]
+      properties:
+        type:
+          type: string
+          description: The X-Road error type.
+        message:
+          type: string
+          description: What went wrong.
+        detail:
+          type: string
+          description: ID of the error in the Security Server log.

@@ -70,9 +70,9 @@ def operational_records(server, records_from, records_to):
     return json.loads(data).get("records", [])
 
 
-def dnrn_record(message_id):
-    """The DNRN register's access log entry for this message."""
-    resp = requests.get(settings.DNRN_DEBUG_URL, timeout=5)
+def provider_record(url, message_id):
+    """The access log entry of the provider's app for this message."""
+    resp = requests.get(url, timeout=5)
     for entry in resp.json().get("requests", []):
         if entry.get("headers", {}).get("x-road-id") == message_id:
             return entry
@@ -97,76 +97,113 @@ def _ss_hop(rec):
     }
 
 
-def collect(check):
-    """Builds the trace of a check. Stores it once every hop has reported."""
-    if check.trace and check.trace.get("complete"):
-        return check.trace
+def _provider_hop(entry):
+    """What the provider received, the rules it applied and what it answered."""
+    return {
+        "found": True,
+        "receivedTs": int(_iso_ms(entry["receivedAt"])),
+        "client": entry.get("client"),
+        "request": f"{entry.get('method')} {entry.get('path')}",
+        "transactionId": entry.get("transactionId"),
+        "status": entry.get("status"),
+        "method": entry.get("method"),
+        "path": entry.get("path"),
+        "httpVersion": entry.get("httpVersion"),
+        "headers": entry.get("headers", {}),
+        "requestBody": entry.get("request"),  # the person is masked in the provider's log
+        "durationMs": entry.get("durationMs"),
+        "steps": entry.get("steps", []),
+        "response": entry.get("response"),
+    }
 
-    sent_ms = check.sent_at_ms or int(check.created_at.timestamp() * 1000) - check.duration_ms
+
+def collect_message(message_id, sent_ms, duration_ms, client, provider, provider_url, previous=None, records=None):
+    """Trace of one message: the records of both Security Servers and of the
+    provider. "provider" is the name of its hop. "previous" is the trace of the
+    last attempt, "records" a cache when several messages are read together."""
+    if previous and previous.get("complete"):
+        return previous
+    records = {} if records is None else records
     trace = {
-        "messageId": check.xroad_message_id or None,
+        "messageId": message_id or None,
         "complete": False,
         "hops": {
-            "dntt": {"found": True, "requestOutTs": sent_ms, "responseInTs": sent_ms + check.duration_ms,
-                     "client": check.request_headers.get("X-Road-Client")},
+            "dntt": {"found": True, "requestOutTs": sent_ms, "responseInTs": sent_ms + duration_ms, "client": client},
             "ss-mtc": {"found": False},
             "ss-moj": {"found": False},
-            "dnrn": {"found": False},
+            provider: {"found": False},
         },
         "errors": {},
     }
-    if not check.xroad_message_id:
+    if not message_id:
         # X-Road answered with an error and no message ID: no records to match.
         trace["complete"] = True
         return trace
 
-    previous = (check.trace or {}).get("hops", {})
-    now = int(time.time())
-    records_from = sent_ms // 1000 - 60
+    previous = (previous or {}).get("hops", {})
     for server, (_, _, ss_type) in SERVERS.items():
         if previous.get(server, {}).get("found"):
             trace["hops"][server] = previous[server]
             continue
-        try:
-            recs = operational_records(server, records_from, now)
-            rec = next((r for r in recs if r.get("messageId") == check.xroad_message_id
-                        and r.get("securityServerType") == ss_type), None)
-            if rec:
-                trace["hops"][server] = _ss_hop(rec)
-        except Exception as exc:  # noqa: BLE001 - shown to the user, never fatal
-            log.warning("Cannot read operational data of %s: %s", server, exc)
-            trace["errors"][server] = str(exc)[:300]
+        if server not in records:
+            try:
+                records[server] = operational_records(server, sent_ms // 1000 - 60, int(time.time()))
+            except Exception as exc:  # noqa: BLE001 - shown to the user, never fatal
+                log.warning("Cannot read operational data of %s: %s", server, exc)
+                records[server] = str(exc)[:300]
+        if isinstance(records[server], str):
+            trace["errors"][server] = records[server]
+            continue
+        rec = next((r for r in records[server] if r.get("messageId") == message_id
+                    and r.get("securityServerType") == ss_type), None)
+        if rec:
+            trace["hops"][server] = _ss_hop(rec)
 
-    if previous.get("dnrn", {}).get("found"):
-        trace["hops"]["dnrn"] = previous["dnrn"]
+    if previous.get(provider, {}).get("found"):
+        trace["hops"][provider] = previous[provider]
     else:
         try:
-            entry = dnrn_record(check.xroad_message_id)
+            entry = provider_record(provider_url, message_id)
             if entry:
-                trace["hops"]["dnrn"] = {
-                    "found": True,
-                    "receivedTs": int(_iso_ms(entry["receivedAt"])),
-                    "client": entry.get("client"),
-                    "request": f"{entry.get('method')} {entry.get('path')}",
-                    "transactionId": entry.get("transactionId"),
-                    "status": entry.get("status"),
-                    # What DNRN received, the rules it applied and what it answered.
-                    "method": entry.get("method"),
-                    "path": entry.get("path"),
-                    "httpVersion": entry.get("httpVersion"),
-                    "headers": entry.get("headers", {}),
-                    "requestBody": entry.get("request"),  # the person is masked in DNRN's log
-                    "durationMs": entry.get("durationMs"),
-                    "steps": entry.get("steps", []),
-                    "response": entry.get("response"),
-                }
+                trace["hops"][provider] = _provider_hop(entry)
         except Exception as exc:  # noqa: BLE001
-            trace["errors"]["dnrn"] = str(exc)[:300]
+            trace["errors"][provider] = str(exc)[:300]
 
     trace["complete"] = all(h["found"] for h in trace["hops"].values())
-    check.trace = trace
-    check.save(update_fields=["trace"])
     return trace
+
+
+def collect(check):
+    """Builds the trace of a check. Stores it once every hop has reported."""
+    if check.trace and check.trace.get("complete"):
+        return check.trace
+    sent_ms = check.sent_at_ms or int(check.created_at.timestamp() * 1000) - check.duration_ms
+    trace = collect_message(check.xroad_message_id, sent_ms, check.duration_ms, check.request_headers.get("X-Road-Client"),
+                            "dnrn", settings.DNRN_DEBUG_URL, previous=check.trace)
+    if check.xroad_message_id:
+        check.trace = trace
+        check.save(update_fields=["trace"])
+    return trace
+
+
+def collect_license(check):
+    """Traces of the three messages of a company transport license."""
+    if check.trace and check.trace.get("complete"):
+        return check.trace
+    urls = {"company": settings.SERVE_DEBUG_URL, "tax": settings.TAX_DEBUG_URL, "identity": settings.DNRN_DEBUG_URL}
+    previous = (check.trace or {}).get("messages", {})
+    records, messages = {}, {}
+    for r in check.results:
+        x = r["exchange"]
+        # Applications made before the send time was kept: close to when they were stored.
+        sent_ms = x.get("sentAtMs") or int(check.created_at.timestamp() * 1000) - x["durationMs"]
+        messages[r["key"]] = collect_message(x["messageId"], sent_ms, x["durationMs"], settings.XROAD["CLIENT"],
+                                             "provider", urls[r["key"]], previous=previous.get(r["key"]), records=records)
+        if not x.get("sentAtMs"):
+            messages[r["key"]]["hops"]["dntt"].update(requestOutTs=None, responseInTs=None)  # not known exactly
+    check.trace = {"complete": all(m["complete"] for m in messages.values()), "messages": messages}
+    check.save(update_fields=["trace"])
+    return check.trace
 
 
 def _iso_ms(iso):

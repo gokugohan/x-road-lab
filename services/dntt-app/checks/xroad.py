@@ -56,6 +56,7 @@ def validate_document(document_type, number, full_name, birth_date):
     sent_at_ms = int(time.time() * 1000)
     request_headers = {
         "X-Road-Client": cfg["CLIENT"],
+        "X-Road-UserId": cfg["USER_ID"],
         "Content-Type": "application/json; charset=utf-8",
         "Accept": "application/json",
         # Not part of X-Road: X-Road passes ordinary headers through unchanged.
@@ -101,7 +102,7 @@ def _fill_from_response(check, resp):
     if xroad_error or resp.status_code != 200 or "status" not in body:
         check.outcome = Outcome.XROAD_ERROR
         check.xroad_error_type = xroad_error or body.get("type", "") or f"HTTP {resp.status_code}"
-        check.error_message = body.get("message") or body.get("raw", "")[:500] or "Unexpected response"
+        check.error_message = body.get("message") or body.get("detail") or body.get("raw", "")[:500] or "Unexpected response"
         return
 
     status = body.get("status")

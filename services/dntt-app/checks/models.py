@@ -83,3 +83,38 @@ class DocumentCheck(models.Model):
     @property
     def is_exchange_error(self):
         return self.outcome in (self.Outcome.XROAD_ERROR, self.Outcome.NETWORK_ERROR)
+
+
+class LicenseCheck(models.Model):
+    """One application for a company transport license: what SERVE, the Tax
+    Authority and DNRN answered, and the decision (see licensing.py)."""
+
+    class Decision(models.TextChoices):
+        READY = "READY", "Ready to license"
+        STOPPED = "STOPPED", "Stopped"
+        INCOMPLETE = "INCOMPLETE", "Not complete"
+
+    tin = models.CharField(max_length=7, db_index=True)
+    company_name = models.CharField(max_length=200, blank=True)
+    full_name = models.CharField(max_length=200)  # the representative
+    birth_date = models.DateField()
+    card_number = models.CharField(max_length=30)
+    decision = models.CharField(max_length=20, choices=Decision.choices)
+    results = models.JSONField(default=list)  # one entry per institution, with its X-Road exchange
+    trace = models.JSONField(null=True, blank=True)  # what the servers recorded, see trace.py
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    @property
+    def tone(self):
+        return {"READY": "ok", "STOPPED": "bad"}.get(self.decision, "warn")
+
+    @property
+    def summary(self):
+        if self.decision == self.Decision.READY:
+            return "All three institutions confirmed."
+        state = "stop" if self.decision == self.Decision.STOPPED else "error"
+        names = [r["institution"] for r in self.results if r["state"] == state]
+        return ("Reason: " if state == "stop" else "No answer from: ") + ", ".join(names) + "."

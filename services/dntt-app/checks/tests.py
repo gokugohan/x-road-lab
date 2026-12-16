@@ -5,12 +5,15 @@ import requests
 from django.test import TestCase, override_settings
 
 from .hints import fix_for
-from .models import DocumentCheck
+from .models import DocumentCheck, LicenseCheck
 
 XROAD = {
     "SECURITY_SERVER": "http://ss-mtc:8080",
     "CLIENT": "TEST/GOV/4321/DNTT",
     "PROVIDER": "TEST/GOV/1234/DNRN",
+    "SERVE_SERVICE": "TEST/GOV/3001/SERVE/business-registration",
+    "TAX_SERVICE": "TEST/GOV/3002/TaxAuthority/tax-clearance",
+    "USER_ID": "TL-test",
     "TIMEOUT_SECONDS": 5,
 }
 API = "/api/v1/document-checks/"
@@ -146,7 +149,7 @@ class DocumentCheckTests(TestCase):
         self.assertIn("dnrn-app:8080", fix_for(check))
 
     def test_pages_render(self):
-        for url in ("/", "/?type=PASSPORT", "/history", "/api"):
+        for url in ("/", "/?type=PASSPORT", "/transport-license", "/history", "/api"):
             self.assertEqual(self.client.get(url).status_code, 200, url)
 
     def test_api_page_shows_the_code(self):
@@ -159,3 +162,113 @@ class DocumentCheckTests(TestCase):
         self.assertEqual(data["baseUrl"], "http://testserver/api/v1/")
         self.assertIn(API, [e["path"] for e in data["endpoints"]])
         self.assertEqual(data["documentTypes"]["CRIMINAL_RECORD"], "TEST/GOV/1234/DNRN/CriminalRecord")
+
+
+SERVE_OK = {"tin": "1000011", "status": "ACTIVE", "companyName": "Exemplo Transportes, Lda", "representativeAuthorized": True}
+TAX_OK = {"tin": "1000011", "status": "CLEAR", "validUntil": "2027-01-15"}
+CARD_OK = {"cardNumber": "1002345674", "valid": True, "status": "VALID", "expiryDate": "2030-06-30"}
+
+
+@override_settings(XROAD=XROAD)
+class LicenseTests(TestCase):
+    URL = "/api/v1/license-checks/"
+    BODY = {"tin": "1000011", "cardNumber": "1002345674",
+            "representative": {"fullName": "Maria Exemplo da Costa", "dateOfBirth": "1990-04-12"}}
+
+    def apply(self, serve=SERVE_OK, tax=TAX_OK, card=CARD_OK):
+        """Answers each service; a tuple is an X-Road error (type, message)."""
+        def post(url, **kwargs):
+            self.calls[url] = kwargs
+            answer = serve if "/SERVE/" in url else tax if "/TaxAuthority/" in url else card
+            if isinstance(answer, Exception):
+                raise answer
+            if isinstance(answer, tuple):
+                return fake_response(500, {"type": answer[0], "message": answer[1]}, {"x-road-error": answer[0]})
+            return fake_response(200, answer, {"x-road-id": "msg"})
+        self.calls = {}
+        with mock.patch("checks.xroad.requests.post", side_effect=post):
+            resp = self.client.post(self.URL, self.BODY, content_type="application/json")
+        self.assertEqual(resp.status_code, 201, resp.content)
+        return resp.json()
+
+    def test_ready_when_all_three_confirm(self):
+        data = self.apply()
+        self.assertEqual(data["decision"], "READY")
+        self.assertEqual([r["state"] for r in data["results"]], ["ok", "ok", "ok"])
+        url = "http://ss-mtc:8080/r1/TEST/GOV/3001/SERVE/business-registration/v1/business-registrations/verification"
+        self.assertEqual(json.loads(self.calls[url]["data"]), {"tin": "1000011", "representative": self.BODY["representative"]})
+        for call in self.calls.values():  # every institution learns who asks
+            self.assertEqual(call["headers"]["X-Road-Client"], "TEST/GOV/4321/DNTT")
+            self.assertEqual(call["headers"]["X-Road-UserId"], "TL-test")
+        tax = next(c for u, c in self.calls.items() if "TaxAuthority" in u)
+        self.assertEqual(json.loads(tax["data"]), {"tin": "1000011"})  # no personal data to the Tax Authority
+        self.assertContains(self.client.get(f"/transport-license?check={data['id']}"), "Ready to license")
+
+    def test_one_no_stops(self):
+        for change, who in [({"tax": {"status": "NOT_CLEAR"}}, "Tax Authority"),
+                            ({"serve": {**SERVE_OK, "status": "SUSPENDED"}}, "SERVE"),
+                            ({"serve": {**SERVE_OK, "representativeAuthorized": False}}, "SERVE"),
+                            ({"serve": {"status": "NOT_FOUND"}}, "SERVE"),
+                            ({"card": {"status": "EXPIRED", "valid": False}}, "DNRN")]:
+            data = self.apply(**change)
+            self.assertEqual((data["decision"], data["summary"]), ("STOPPED", f"Reason: {who}."))
+
+    def test_never_ready_without_an_answer(self):
+        data = self.apply(serve=("server.clientproxy.unknown_member", "Could not find addresses"))
+        self.assertEqual((data["decision"], data["summary"]), ("INCOMPLETE", "No answer from: SERVE."))
+        self.assertEqual(data["results"][0]["text"], "This service is not published on X-Road yet.")
+        data = self.apply(tax=("server.serverproxy.access_denied", "Request is not allowed"))
+        self.assertEqual(data["results"][1]["text"], "DNTT has no access right to this service yet.")
+        data = self.apply(serve=requests.ConnectionError(), tax=requests.Timeout(), card=requests.Timeout())
+        self.assertEqual(data["decision"], "INCOMPLETE")
+        self.assertEqual(self.client.get(f"/transport-license?check={data['id']}").status_code, 200)
+
+    def test_bad_input_is_refused_before_sending(self):
+        with mock.patch("checks.xroad.requests.post") as post:
+            for bad in ({}, [], {**self.BODY, "tin": "12"}, {**self.BODY, "representative": "x"}, {**self.BODY, "cardNumber": "a"}):
+                self.assertEqual(self.client.post(self.URL, bad, content_type="application/json").status_code, 400, bad)
+            self.assertContains(self.client.post("/transport-license", {"tin": "12"}), "The TIN has 7 digits.")
+            post.assert_not_called()
+        self.assertEqual(LicenseCheck.objects.count(), 0)
+
+    def test_trace_matches_each_message_with_the_records(self):
+        ids = {"/SERVE/": "m-serve", "/TaxAuthority/": "m-tax", "/DNRN/": "m-dnrn"}
+
+        def post(url, **kwargs):
+            key = next(k for k in ids if k in url)
+            body = {"/SERVE/": SERVE_OK, "/TaxAuthority/": TAX_OK, "/DNRN/": CARD_OK}[key]
+            return fake_response(200, body, {"x-road-id": ids[key]})
+        with mock.patch("checks.xroad.requests.post", side_effect=post):
+            check = self.client.post(self.URL, self.BODY, content_type="application/json").json()
+        for r in check["results"]:
+            self.assertEqual(r["exchange"]["requestHeaders"]["X-Road-UserId"], "TL-test")
+            self.assertTrue(r["exchange"]["sentAtMs"])
+
+        def records(server, *_):
+            kind = {"ss-mtc": "Client", "ss-moj": "Producer"}[server]
+            return [{"messageId": m, "securityServerType": kind, "requestInTs": 1} for m in ids.values()]
+
+        def log_entry(url, message_id):
+            return {"receivedAt": "2026-12-16T12:00:00Z", "status": message_id}
+        with mock.patch("checks.trace.operational_records", side_effect=records) as read, \
+                mock.patch("checks.trace.provider_record", side_effect=log_entry):
+            trace = self.client.get(f"{self.URL}{check['id']}/trace/").json()
+            self.assertTrue(trace["complete"])
+            self.assertEqual({k: m["hops"]["provider"]["status"] for k, m in trace["messages"].items()},
+                             {"company": "m-serve", "tax": "m-tax", "identity": "m-dnrn"})
+            self.client.get(f"{self.URL}{check['id']}/trace/")
+        self.assertEqual(read.call_count, 2)  # once per Security Server, then stored
+
+    def test_wire_asks_both_listeners_for_the_same_connection(self):
+        check = self.apply()
+        near = {"secure": {"conn": "10.0.0.2:5"}, "from": 1.5, "to": 2.5}
+        with mock.patch("checks.wire.requests.get", side_effect=lambda url, **kw: fake_response(200, {**near, "url": url, "params": kw["params"]})):
+            wire = self.client.get(f"{self.URL}{check['id']}/wire/").json()
+        self.assertEqual(set(wire), {"company", "tax", "identity"})
+        self.assertIn("ss-mtc", wire["tax"]["mtc"]["url"])
+        self.assertIn("ss-moj", wire["tax"]["moj"]["url"])
+        self.assertEqual(wire["tax"]["moj"]["params"], {"conn": "10.0.0.2:5", "from": 1.5, "to": 2.5})
+        with mock.patch("checks.wire.requests.get", return_value=fake_response(404, {})):
+            self.assertIn("10 minutes", self.client.get(f"{self.URL}{check['id']}/wire/").json()["tax"]["error"])
+        with mock.patch("checks.wire.requests.get", side_effect=requests.ConnectionError()):
+            self.assertIn("not available", self.client.get(f"{self.URL}{check['id']}/wire/").json()["tax"]["error"])

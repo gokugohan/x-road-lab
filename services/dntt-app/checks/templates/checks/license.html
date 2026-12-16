@@ -1,0 +1,128 @@
+{% extends "checks/base.html" %}{% load ui static %}
+{% block title %}Company transport license{% endblock %}
+{% block heading %}Company transport license{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="card-body">
+    <form method="post" action="{% url 'license' %}" id="license-form">
+      {% csrf_token %}
+      <div class="fields license-fields">
+        {% for f in fields %}
+        <div>
+          <label for="{{ f.name }}">{{ f.label }}</label>
+          <input class="input" id="{{ f.name }}" name="{{ f.name }}" type="{{ f.type }}" autocomplete="off" spellcheck="false" value="{{ f.value }}" required>
+          {% for e in f.errors %}<div class="field-error">{{ e }}</div>{% endfor %}
+        </div>
+        {% endfor %}
+        <button class="btn" type="submit" id="license-submit">Check application</button>
+      </div>
+      <div class="chips" aria-label="Test data">
+        {% for s in samples %}<button type="button" class="chip" data-tin="{{ s.tin }}" data-full_name="{{ s.full_name }}" data-birth_date="{{ s.birth_date }}" data-card_number="{{ s.card_number }}">{{ s.tin }} · {{ s.note }}</button>{% endfor %}
+      </div>
+      <div class="field-error" id="license-error" hidden></div>
+    </form>
+  </div>
+
+  <div class="flow-wrap">
+    <div>
+      <div class="flow-stage fan-stage">
+        <div class="flow fan">
+          <svg class="fan-lines" viewBox="0 0 100 300" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 147H33.333M66.667 147L100 32M66.667 147H100M66.667 147L100 262"/><path class="xroad" d="M33.333 147H66.667"/>
+          </svg>
+          <span class="fan-label" style="left:16.667%">HTTP · local</span>
+          <span class="fan-label xroad" style="left:50%">TLS · signed</span>
+          <div class="flow-node" style="left:0;top:115px" data-node="dntt">
+            <div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 16V6h12v10M14 10h4l4 4v2h-2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg></div>
+            <div class="name">DNTT app</div><div class="sub">this application</div><div class="stamp"></div>
+          </div>
+          <div class="flow-node ss" style="left:33.333%;top:115px" data-node="ss-mtc">
+            <div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
+            <div class="name">ss-mtc</div><div class="sub">Security Server · MTC</div><div class="stamp"></div>
+          </div>
+          <div class="flow-node ss" style="left:66.667%;top:115px" data-node="ss-moj">
+            <div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
+            <div class="name">ss-moj</div><div class="sub">Security Server · MOJ</div><div class="stamp"></div>
+          </div>
+        <div class="flow-node provider" style="left:100%;top:0px" data-node="company">
+          <div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></div>
+          <div><div class="name">SERVE</div><div class="sub">Company active?</div><div class="stamp"></div></div>
+        </div>
+        <div class="flow-node provider" style="left:100%;top:115px" data-node="tax">
+          <div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></div>
+          <div><div class="name">Tax Authority</div><div class="sub">Tax debts?</div><div class="stamp"></div></div>
+        </div>
+        <div class="flow-node provider" style="left:100%;top:230px" data-node="identity">
+          <div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></div>
+          <div><div class="name">DNRN</div><div class="sub">Identity card valid?</div><div class="stamp"></div></div>
+        </div>
+          <div class="packet small" data-packet="company"></div>
+          <div class="packet small" data-packet="tax"></div>
+          <div class="packet small" data-packet="identity"></div>
+        </div>
+      </div>
+      <div class="caption" id="caption">Press <strong>Check application</strong> to ask the three institutions through X-Road.</div>
+    </div>
+    <div class="flow-side" id="result">
+      {% if check %}
+      <div class="result {{ check.tone }}"><h3>{{ check.get_decision_display }}</h3><p>{{ check.summary }}</p></div>
+      <ul class="answers">
+        {% for r in check.results %}<li><div class="answer-head"><strong>{{ r.institution }}</strong><span class="pill {% if r.state == 'ok' %}ok{% elif r.state == 'stop' %}bad{% else %}warn{% endif %}">{% if r.state == 'ok' %}Yes{% elif r.state == 'stop' %}No{% else %}No answer{% endif %}</span></div><div class="muted small">{{ r.text }}</div></li>{% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted" style="margin:0">The answers appear here.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>On the wire</h2><span class="spacer"></span>
+    <div class="seg wire-side" id="wire-side" role="group" aria-label="Direction">
+      <button type="button" data-side="request">Request</button>
+      <button type="button" data-side="response" class="on">Response</button>
+    </div>
+  </div>
+  <div class="tabs" data-lanes>
+    <button type="button" data-lane="company" class="on">SERVE</button>
+    <button type="button" data-lane="tax">Tax Authority</button>
+    <button type="button" data-lane="identity">DNRN</button>
+  </div>
+  <div class="card-body" id="wire-body"><p class="muted" style="margin:0">Check an application to see the bytes that traveled.</p></div>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>Steps of the exchange</h2><span class="spacer"></span><span class="muted small" id="trace-status"></span></div>
+  <div class="tabs" data-lanes>
+    <button type="button" data-lane="company" class="on">SERVE</button>
+    <button type="button" data-lane="tax">Tax Authority</button>
+    <button type="button" data-lane="identity">DNRN</button>
+  </div>
+  <div class="step-grid">
+    <ol class="steps" id="steps"></ol>
+    <div class="step-detail" id="step-detail"><p class="muted" style="margin:0">Check an application, then click a step to see the data at that point of the exchange.</p></div>
+  </div>
+</section>
+
+{% if history %}
+<section class="card">
+  <div class="card-head"><h2>Earlier applications</h2></div>
+  <table>
+    <thead><tr><th>Time</th><th>Company</th><th>TIN</th><th>Representative</th><th>Result</th></tr></thead>
+    <tbody>
+    {% for h in history %}
+      <tr class="clickable" data-href="{% url 'license' %}?check={{ h.pk }}">
+        <td class="nowrap mono small">{{ h.created_at|date:"Y-m-d H:i:s" }}</td><td>{{ h.company_name|default:"–" }}</td><td class="mono">{{ h.tin }}</td>
+        <td>{{ h.full_name }}</td><td><span class="pill {{ h.tone }}">{{ h.get_decision_display }}</span></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+<p class="muted small">Simulation with fictional data. SERVE and the Tax Authority here are not the real systems.</p>
+{{ check_data|json_script:"check-data" }}
+<script src="{% static 'checks/exchange.js' %}" defer></script>
+<script src="{% static 'checks/wire.js' %}" defer></script>
+<script src="{% static 'checks/license.js' %}" defer></script>
+{% endblock %}

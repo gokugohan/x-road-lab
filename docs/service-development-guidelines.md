@@ -2,6 +2,8 @@
 
 These guidelines help an organization build REST and SOAP services, and client systems, that work in an X-Road ecosystem. They follow the X-Road message protocols and use the DNTT and DNRN apps of this workshop as examples. Agree on them across organizations, so every provider publishes services the same way and every consumer can call them without special cases.
 
+The rules every REST API must follow are on the portal page **API specification** (<http://localhost:8300/#specification>). Where this document gives background, that page decides.
+
 For the protocols themselves, see the [X-Road documentation](https://docs.x-road.global/): the *Message Protocol for REST* and the *Message Protocol v4.0* (SOAP).
 
 ## 1. Principles
@@ -26,7 +28,7 @@ Every system in X-Road is a **subsystem** of a registered member, and every serv
 Naming rules to agree on:
 
 - **Subsystem codes** name the system, not the server: `DNRN`, not `ss-moj` or `app01`.
-- **Service codes** are short nouns in PascalCase without spaces or special characters: `IdentityCard`, `CriminalRecord`.
+- **Service codes** are short nouns in lowercase with hyphens: `land-titles`. The DNRN services of this demonstration are older than this rule and keep `IdentityCard`, `Passport` and `CriminalRecord`.
 - **Never hard-code the instance or member code** in a client. They differ between test and production (`TEST` here). Read them from configuration, as the DNTT app does with `XROAD_PROVIDER`.
 
 ## 3. REST Services
@@ -67,13 +69,14 @@ Other headers pass through unchanged; the workshop's `X-DNTT-Sent-At` header sho
 - **Resources and methods:** nouns in the path, HTTP methods for the action (`GET` reads, `POST` creates). `GET` must not change data. Use `POST` also for a check that needs personal data in the body.
 - **JSON in UTF-8** with `Content-Type: application/json`. Field names in camelCase (`expiryDate`, `transactionId`).
 - **Dates in ISO 8601** (`2031-05-20`, `2026-12-04T10:15:00Z`). Codes in UPPER_SNAKE_CASE (`VALID`, `EXPIRED`, `REVOKED`).
-- **Errors** use HTTP status codes and a JSON body with a stable code and a readable message:
+- **Errors** use HTTP status codes and Problem Details (RFC 9457, `application/problem+json`):
 
   ```json
-  { "type": "DOCUMENT_NOT_FOUND", "message": "No passport with this number", "detail": "P9999999" }
+  { "type": "urn:dnrn:problem:invalid-request", "title": "Invalid request", "status": 400,
+    "detail": "holder.dateOfBirth is required (YYYY-MM-DD)", "instance": "5ea48ae9-15c1-465a-be15-9b6ef2c7ef4a" }
   ```
 
-  This is the same shape X-Road uses for its own errors. Clients can tell the two apart: X-Road errors come with HTTP 500 and the `X-Road-Error` header, for example `server.serverproxy.access_denied`.
+  `instance` is the X-Road message ID. X-Road's own errors have the header `X-Road-Error`, for example `server.serverproxy.access_denied`, so clients can tell the two apart.
 - **Business answers are not errors.** "The passport is expired" is a `200` with `"status": "EXPIRED"`. Use 4xx and 5xx only when the request itself failed.
 - **Check the person, not only the number.** "Document P1000017 is valid" says nothing about who presented it. Ask for the holder's full name and date of birth as well, and answer whether they match. Compare names without case, accents and extra spaces.
 - **Say nothing more to a wrong person.** Answer that the details do not match, not which one, and leave out every other field of the document. Otherwise the service can be used to look up or guess somebody's data.

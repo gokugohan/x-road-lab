@@ -9,12 +9,14 @@ from rest_framework.decorators import action, api_view
 from rest_framework.response import Response
 
 from . import trace as trace_mod
+from . import wire as wire_mod
 from .dnrn_services import DEFAULT_TYPE, DNRN_SERVICES
 from .endpoints import ENDPOINTS
-from .forms import DocumentForm
+from .forms import DocumentForm, LicenseForm
 from .hints import fix_for
-from .models import DocumentCheck
-from .serializers import DocumentCheckRequestSerializer, DocumentCheckSerializer
+from .licensing import SAMPLES, check_license
+from .models import DocumentCheck, LicenseCheck
+from .serializers import DocumentCheckRequestSerializer, DocumentCheckSerializer, LicenseCheckSerializer
 from .xroad import service_id, validate_document
 
 
@@ -22,6 +24,7 @@ from .xroad import service_id, validate_document
 APP_DIR = Path(__file__).resolve().parent
 SOURCES = [
     ("xroad.py", "X-Road client: the request DNTT sends to ss-mtc"),
+    ("licensing.py", "Company transport license: SERVE, Tax Authority and DNRN"),
     ("views.py", "REST API and pages (Django REST framework)"),
     ("serializers.py", "Request and response JSON of the API"),
     ("dnrn_services.py", "The DNRN services DNTT calls: service codes and paths"),
@@ -81,6 +84,30 @@ def validate(request):
         "number": number,
         "full_name": full_name,
         "birth_date": birth_date,
+    })
+
+
+@require_http_methods(["GET", "POST"])
+def license_page(request):
+    """Company transport license: the form and the answers of the three institutions."""
+    check = None
+    if request.method == "POST":
+        form = LicenseForm(request.POST)
+        if form.is_valid():
+            return redirect(f"{reverse('license')}?check={check_license(form.cleaned_data).pk}")
+    elif request.GET.get("check", "").isdigit():
+        check = get_object_or_404(LicenseCheck, pk=int(request.GET["check"]))
+        form = LicenseForm(initial={"tin": check.tin, "full_name": check.full_name,
+                                    "birth_date": check.birth_date.isoformat(), "card_number": check.card_number})
+    else:
+        form = LicenseForm()
+    return render(request, "checks/license.html", {
+        "fields": [{"name": f.name, "label": f.label, "value": f.value() or "", "errors": f.errors,
+                    "type": "date" if f.name == "birth_date" else "text"} for f in form],
+        "samples": SAMPLES,
+        "check": check,
+        "check_data": LicenseCheckSerializer(check).data if check else None,
+        "history": LicenseCheck.objects.all()[:10],
     })
 
 
@@ -144,3 +171,36 @@ class DocumentCheckViewSet(mixins.CreateModelMixin, mixins.ListModelMixin,
         """What ss-mtc, ss-moj and DNRN recorded about this check. Records
         arrive a few seconds after the exchange: ask again until complete."""
         return Response(trace_mod.collect(self.get_object()))
+
+
+class LicenseCheckViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    """Applications for a company transport license.
+
+    POST {"tin": "1000011", "representative": {"fullName": "...", "dateOfBirth":
+    "YYYY-MM-DD"}, "cardNumber": "..."} asks SERVE, the Tax Authority and DNRN.
+    """
+
+    queryset = LicenseCheck.objects.all()
+    serializer_class = LicenseCheckSerializer
+
+    def create(self, request):
+        data = request.data if isinstance(request.data, dict) else {}
+        person = data.get("representative") if isinstance(data.get("representative"), dict) else {}
+        form = LicenseForm({"tin": data.get("tin"), "full_name": person.get("fullName"),
+                            "birth_date": person.get("dateOfBirth"), "card_number": data.get("cardNumber")})
+        if not form.is_valid():
+            names = {"full_name": "representative.fullName", "birth_date": "representative.dateOfBirth", "card_number": "cardNumber"}
+            return Response({names.get(k, k): v for k, v in form.errors.items()}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(LicenseCheckSerializer(check_license(form.cleaned_data)).data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=["get"])
+    def trace(self, request, pk=None):
+        """What ss-mtc, ss-moj and each institution recorded about the three
+        messages. Ask again until complete."""
+        return Response(trace_mod.collect_license(self.get_object()))
+
+    @action(detail=True, methods=["get"])
+    def wire(self, request, pk=None):
+        """The bytes of the three messages on the network: readable inside each
+        ministry, encrypted between them. Kept for ten minutes."""
+        return Response(wire_mod.collect(self.get_object()))

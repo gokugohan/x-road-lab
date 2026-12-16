@@ -1,7 +1,10 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const express = require('express');
+const YAML = require('yaml');
 const services = require('../src/services');
 const [identityCard, passport, criminalRecord] = services;
 
@@ -86,7 +89,52 @@ test('HTTP: the body is checked and the person is masked in the log', async () =
     assert.deepEqual(logged, { passportNumber: 'P1000017', holder: { fullName: 'M*** E*** d*** C***', dateOfBirth: '****-**-**' } });
     for (const bad of [{}, { passportNumber: 'P1000017' }, { passportNumber: 'P1000017', holder: { fullName: 'A', dateOfBirth: '1990-02-31' } },
       { passportNumber: 'P1000017', holder: { fullName: '***', dateOfBirth: '1990-04-12' } }, { passportNumber: { a: 1 }, holder: MARIA }]) {
-      assert.equal((await post(bad)).status, 400, JSON.stringify(bad));
+      const r = await post(bad);
+      assert.equal(r.status, 400, JSON.stringify(bad));
+      assert.match(r.headers.get('content-type'), /^application\/problem\+json/);
+      const problem = await r.json();
+      assert.equal(problem.type, 'urn:dnrn:problem:invalid-request');
+      assert.equal(problem.status, 400);
+    }
+  } finally { server.close(); }
+});
+
+// The OpenAPI files are the contract: what the services answer must be in them.
+test('each service answers what its OpenAPI description says', async () => {
+  const app = express();
+  app.use(express.json());
+  for (const s of services) app.use(s.router);
+  const server = app.listen(0);
+  try {
+    for (const s of services) {
+      const spec = YAML.parse(fs.readFileSync(path.join(__dirname, '..', 'openapi', s.openapi), 'utf8'));
+      const op = spec.paths[s.path].post;
+      const media = op.responses['200'].content['application/json'];
+      const schema = spec.components.schemas[media.schema.$ref.split('/').pop()];
+      const check = (body, where) => {
+        for (const f of schema.required) assert.ok(f in body, `${where}: ${f} is missing`);
+        for (const [k, v] of Object.entries(body)) {
+          const p = schema.properties[k];
+          assert.ok(p, `${where}: ${k} is not described`);
+          assert.equal(typeof v, p.type, `${where}: type of ${k}`);
+          if (p.enum) assert.ok(p.enum.includes(v), `${where}: ${k} = ${v}`);
+        }
+      };
+      for (const [name, e] of Object.entries(media.examples)) check(e.value, `${s.openapi} example ${name}`);
+      for (const { number, holder } of s.samples) {
+        const r = await fetch(`http://127.0.0.1:${server.address().port}${s.path}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ [s.numberField]: number, holder }),
+        });
+        assert.equal(r.status, 200);
+        check(await r.json(), `${s.id} ${number}`);
+      }
+      // The request example gets the answer of the example "valid".
+      const sent = op.requestBody.content['application/json'].example;
+      const { checkedAt, transactionId, ...expected } = media.examples.valid.value;
+      const got = await (await fetch(`http://127.0.0.1:${server.address().port}${s.path}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sent),
+      })).json();
+      for (const [k, v] of Object.entries(expected)) assert.equal(got[k], v, `${s.openapi}: ${k}`);
     }
   } finally { server.close(); }
 });

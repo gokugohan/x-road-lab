@@ -98,14 +98,26 @@ XROAD = {
     "CLIENT": os.environ.get("XROAD_CLIENT", "TEST/GOV/4321/DNTT"),
     # Subsystem of DNRN; the service code comes from the document type (checks/dnrn_services.py).
     "PROVIDER": os.environ.get("XROAD_PROVIDER", "TEST/GOV/1234/DNRN"),
+    # Services of the company transport license (checks/licensing.py).
+    "SERVE_SERVICE": os.environ.get("XROAD_SERVE_SERVICE", "TEST/GOV/3001/SERVE/business-registration"),
+    "TAX_SERVICE": os.environ.get("XROAD_TAX_SERVICE", "TEST/GOV/3002/TaxAuthority/tax-clearance"),
+    # The officer who asks, sent as X-Road-UserId. The demo has no login, so it is fixed.
+    "USER_ID": os.environ.get("XROAD_USER_ID", "TL-dntt-officer-01"),
     "TIMEOUT_SECONDS": float(os.environ.get("XROAD_TIMEOUT_SECONDS", "30")),
 }
 
 # DNRN access log, read to show that the request arrived (trace.py).
 DNRN_DEBUG_URL = os.environ.get("DNRN_DEBUG_URL", "http://dnrn-app:8080/debug/requests")
+SERVE_DEBUG_URL = os.environ.get("SERVE_DEBUG_URL", "http://serve-app:8080/debug/requests")
+# Listeners beside the Security Servers (services/wire-tap), demo only.
+WIRE_MTC_URL = os.environ.get("WIRE_MTC_URL", "http://ss-mtc:9100")
+WIRE_MOJ_URL = os.environ.get("WIRE_MOJ_URL", "http://ss-moj:9100")
+TAX_DEBUG_URL = os.environ.get("TAX_DEBUG_URL", "http://tax-app:8080/debug/requests")
 
 # Link in the sidebar to the DNRN register's landing page (opened by the browser).
 DNRN_LANDING_URL = os.environ.get("DNRN_LANDING_URL", "http://localhost:8200")
+SERVE_LANDING_URL = os.environ.get("SERVE_LANDING_URL", "http://localhost:8400")
+TAX_LANDING_URL = os.environ.get("TAX_LANDING_URL", "http://localhost:8500")
 
 LOGGING = {
     "version": 1,

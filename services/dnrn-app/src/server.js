@@ -12,7 +12,9 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const express = require('express');
+const YAML = require('yaml');
 const services = require('./services');
+const { problem } = require('./lib/documents');
 
 const API_PORT = Number(process.env.API_PORT || 8080);
 const UI_PORT = Number(process.env.UI_PORT || 8081);
@@ -100,9 +102,9 @@ function readOpenapi(file) {
   return known.includes(file) ? fs.readFileSync(path.join(OPENAPI_DIR, file), 'utf8') : null;
 }
 
-function sendOpenapi(res, file) {
+function sendOpenapi(req, res, file) {
   const text = readOpenapi(file);
-  if (!text) return res.status(404).json({ error: 'NOT_FOUND', message: 'Unknown OpenAPI file' });
+  if (!text) return problem(req, res, 404, 'not-found', 'Not found', 'Unknown OpenAPI file');
   res.type('application/yaml; charset=utf-8').send(text);
 }
 
@@ -137,6 +139,8 @@ function endpointIndex() {
       xroadUrl: XROAD_BASE + '/' + s.xroadServiceCode + s.path,
       exampleBody: exampleBody(s),
       openapi: `${API_BASE}/openapi/${s.openapi}`,
+      openapiFile: s.openapi,
+      getOpenApiUrl: `${XROAD_BASE}/getOpenAPI?serviceCode=${s.xroadServiceCode}`,
     })),
     other: [
       { method: 'GET', path: '/api/v1/', summary: 'List the API endpoints (this list).' },
@@ -159,8 +163,8 @@ api.get('/api/v1', (req, res) => res.json(endpointIndex()));
 
 // OpenAPI descriptions that ss-moj reads when a service is added.
 // /openapi.yaml is kept for the IdentityCard service published earlier.
-api.get('/openapi.yaml', (req, res) => sendOpenapi(res, 'identity-card.yaml'));
-api.get('/openapi/:file', (req, res) => sendOpenapi(res, req.params.file));
+api.get('/openapi.yaml', (req, res) => sendOpenapi(req, res, 'identity-card.yaml'));
+api.get('/openapi/:file', (req, res) => sendOpenapi(req, res, req.params.file));
 
 api.get('/health', (req, res) => res.json({
   status: 'UP',
@@ -169,13 +173,13 @@ api.get('/health', (req, res) => res.json({
 // Used by the workshop portal demo to show the headers ss-moj added.
 api.get('/debug/requests', (req, res) => res.json({ requests: RECENT.slice(0, 25) }));
 
-api.use((req, res) => res.status(404).json({ error: 'NOT_FOUND', message: 'Unknown path ' + req.path }));
+api.use((req, res) => problem(req, res, 404, 'not-found', 'Not found', 'Unknown path ' + req.path));
 api.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
   if (err.status >= 400 && err.status < 500) {
-    return res.status(err.status).json({ error: 'INVALID_REQUEST', message: 'The body must be JSON, 4 KB at most' });
+    return problem(req, res, 400, 'invalid-request', 'Invalid request', 'The body must be JSON, 4 KB at most');
   }
   console.error(err);
-  res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Unexpected error in the DNRN register' });
+  problem(req, res, 500, 'internal-error', 'Internal error', 'Unexpected error in the DNRN register');
 });
 
 // --- Landing page listener (:8081) ----------------------------------------
@@ -211,27 +215,15 @@ ui.get('/ui/events', (req, res) => {
   const ping = setInterval(() => res.write(': ping\n\n'), 20000);
   req.on('close', () => { clearInterval(ping); WATCHERS.delete(res); });
 });
-ui.get('/ui/openapi/:file', (req, res) => sendOpenapi(res, req.params.file));
-
-// Source code shown on the API page. Only the files listed here are served.
-const APP_DIR = path.join(__dirname, '..');
-const SOURCES = [
-  { file: 'src/services/identity-card.js', summary: 'IdentityCard service: route and rules' },
-  { file: 'src/services/passport.js', summary: 'Passport service: route and rules' },
-  { file: 'src/services/criminal-record.js', summary: 'CriminalRecord service: route and rules' },
-  { file: 'src/lib/documents.js', summary: 'Shared helpers: test data, check digit' },
-  { file: 'src/server.js', summary: 'Express server: API listener, request log, landing page' },
-  { file: 'openapi/identity-card.yaml', summary: 'OpenAPI description read by ss-moj' },
-  { file: 'openapi/passport.yaml', summary: 'OpenAPI description read by ss-moj' },
-  { file: 'openapi/criminal-record.yaml', summary: 'OpenAPI description read by ss-moj' },
-];
-ui.get('/ui/source', (req, res) => res.json({ files: SOURCES }));
-ui.get('/ui/source/:index', (req, res) => {
-  const src = SOURCES[Number(req.params.index)];
-  if (!src) return res.status(404).json({ error: 'NOT_FOUND' });
-  res.type('text/plain; charset=utf-8').send(fs.readFileSync(path.join(APP_DIR, src.file), 'utf8'));
+// The OpenAPI descriptions for the API page: the file itself, and as JSON for the documentation.
+ui.get('/ui/openapi/:file', (req, res) => sendOpenapi(req, res, req.params.file));
+ui.get('/ui/openapi/:file/json', (req, res) => {
+  const text = readOpenapi(req.params.file);
+  if (!text) return problem(req, res, 404, 'not-found', 'Not found', 'Unknown OpenAPI file');
+  res.json(YAML.parse(text));
 });
-ui.use((req, res) => res.status(404).json({ error: 'NOT_FOUND' }));
+
+ui.use((req, res) => problem(req, res, 404, 'not-found', 'Not found', 'Unknown path ' + req.path));
 
 api.listen(API_PORT, '0.0.0.0', () => {
   console.log(`DNRN register API on :${API_PORT} (${services.map((s) => s.xroadServiceCode).join(', ')})`);

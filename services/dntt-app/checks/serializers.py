@@ -4,7 +4,7 @@ from rest_framework import serializers
 from .dnrn_services import CHOICES, DEFAULT_TYPE
 from .forms import check_birth_date, check_number, clean_name, clean_number
 from .hints import OUTCOME_LABELS, fix_for
-from .models import DocumentCheck
+from .models import DocumentCheck, LicenseCheck
 from .xroad import service_id
 
 
@@ -78,3 +78,18 @@ class DocumentCheckSerializer(serializers.ModelSerializer):
             "sentAtMs": obj.sent_at_ms,
             "hint": fix_for(obj) if obj.is_exchange_error else None,
         }
+
+
+class LicenseCheckSerializer(serializers.ModelSerializer):
+    companyName = serializers.CharField(source="company_name")
+    representative = serializers.SerializerMethodField()
+    cardNumber = serializers.CharField(source="card_number")
+    decisionLabel = serializers.CharField(source="get_decision_display")
+    checkedAt = serializers.DateTimeField(source="created_at")
+
+    class Meta:
+        model = LicenseCheck
+        fields = ["id", "tin", "companyName", "representative", "cardNumber", "decision", "decisionLabel", "tone", "summary", "results", "checkedAt"]
+
+    def get_representative(self, obj):
+        return {"fullName": obj.full_name, "dateOfBirth": obj.birth_date.isoformat()}

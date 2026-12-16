@@ -29,6 +29,18 @@
       guide: 'docs.html?doc=guide#4-service-provider-dnrn-on-ss-moj',
     },
     {
+      id: 'serve-app', icon: 'database', name: 'SERVE app', role: 'Business registration (simulation, fictional data)',
+      url: 'http://localhost:8400', urlLabel: 'Open SERVE app', login: '—',
+      internal: 'http://serve-app:8080/api', ports: '8400',
+      guide: 'docs.html?doc=license',
+    },
+    {
+      id: 'tax-app', icon: 'database', name: 'Tax Authority app', role: 'Tax clearance (simulation, fictional data)',
+      url: 'http://localhost:8500', urlLabel: 'Open Tax app', login: '—',
+      internal: 'http://tax-app:8080/api', ports: '8500',
+      guide: 'docs.html?doc=license',
+    },
+    {
       id: 'ca', icon: 'award', name: 'Test CA and trust services', role: 'Certificate authority, OCSP responder, timestamping, ACME',
       url: 'http://localhost:8888/testca/', login: '—',
       internal: 'OCSP http://ca:8888 · TSA http://ca:8899 · ACME http://ca:8887', ports: '8888',
@@ -216,12 +228,14 @@
   // ---------- Tabs ----------
   // Each view is a set of elements with data-view; the URL hash selects one.
   // Older anchors (#usecase, #infrastructure, ...) map to their new tab.
-  const TABS = ['overview', 'demo', 'how', 'environment', 'certificates', 'materials'];
-  const ALIASES = { usecase: 'overview', infrastructure: 'environment', resources: 'materials', workshop: 'materials' };
+  const TABS = ['overview', 'specification', 'demo', 'environment', 'certificates', 'materials'];
+  const ALIASES = { how: 'specification', usecase: 'overview', infrastructure: 'environment', resources: 'materials', workshop: 'materials' };
   const navLinks = [...document.querySelectorAll('.nav a[data-tab]')];
   function showTab(scroll) {
     const h = location.hash.slice(1);
-    let tab = ALIASES[h] || h;
+    // #spec-errors opens the specification at that section.
+    const part = h.startsWith('spec-') && document.getElementById(h);
+    let tab = part ? 'specification' : ALIASES[h] || h;
     if (!TABS.includes(tab)) tab = new URLSearchParams(location.search).get('run') ? 'demo' : 'overview';
     document.querySelectorAll('[data-view]').forEach(el => { el.hidden = el.dataset.view !== tab; });
     navLinks.forEach(a => {
@@ -230,37 +244,28 @@
     });
     const cur = document.querySelector(`.nav a[data-tab="${tab}"]`), crumb = document.getElementById('crumb');
     if (cur && crumb) crumb.textContent = cur.textContent.trim();
-    if (scroll) window.scrollTo({ top: 0, behavior: 'instant' });
+    if (part) part.scrollIntoView({ behavior: 'instant' });
+    else if (scroll) window.scrollTo({ top: 0, behavior: 'instant' });
   }
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   window.addEventListener('hashchange', () => showTab(true));
   showTab(true);
 })();
 
-// How it works · For developers: role, protocol and example switches (remembered).
+// API specification: the section being read, and the OpenAPI template.
 (() => {
-  const root = document.getElementById('api-dev');
-  if (!root) return;
-  const st = {
-    role: localStorage.getItem('api-role') || 'provider',
-    proto: localStorage.getItem('api-proto') || 'rest',
-    fw: localStorage.getItem('api-fw') || 'http',
-  };
-  function apply() {
-    root.querySelectorAll('[data-set]').forEach(b => {
-      const [k, v] = b.dataset.set.split(':');
-      b.setAttribute('aria-pressed', String(st[k] === v));
-    });
-    root.querySelectorAll('[data-api-panel]').forEach(p => { p.hidden = p.dataset.apiPanel !== st.role + '-' + st.proto; });
-    root.querySelectorAll('[data-fw]').forEach(p => { p.hidden = p.dataset.fw !== st.fw; });
-  }
-  root.addEventListener('click', e => {
-    const b = e.target.closest('[data-set]');
-    if (!b) return;
-    const [k, v] = b.dataset.set.split(':');
-    st[k] = v;
-    localStorage.setItem('api-' + k, v);
-    apply();
-  });
-  apply();
+  const root = document.getElementById('api-rules');
+  const links = new Map([...root.querySelectorAll('.spec-toc a')].map(a => [a.hash.slice(1), a]));
+  const obs = new IntersectionObserver(entries => entries.forEach(e => {
+    if (!e.isIntersecting) return;
+    links.forEach((a, id) => a.classList.toggle('current', id === e.target.id));
+  }), { rootMargin: '-80px 0px -75% 0px' });
+  links.forEach((a, id) => obs.observe(document.getElementById(id)));
+
+  const code = document.getElementById('template-code');
+  fetch('assets/openapi-template.yaml', { cache: 'no-store' })
+    .then(r => (r.ok ? r.text() : Promise.reject(r.status)))
+    .then(text => { code.textContent = text; })
+    .catch(() => { code.textContent = 'The template could not be loaded.'; });
+  window.Portal.addCopyButtons(root);
 })();

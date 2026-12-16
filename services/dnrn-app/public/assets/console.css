@@ -23,7 +23,7 @@ html, body { height: 100%; }
 body { margin: 0; font: 14px/1.55 var(--font); color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
-code, pre, .mono { font-family: var(--mono); font-size: 12.5px; }
+code, pre, .mono { font-family: var(--mono); font-size: 12.5px; font-variant-ligatures: none; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Shell */
@@ -239,3 +239,41 @@ pre.code.source .ln::before { content: counter(line); display: inline-block; wid
 .fields #full_name { font-family: var(--font); }
 @media (max-width: 900px) { .fields { grid-template-columns: 1fr 1fr; } .fields .wide { grid-column: 1 / -1; order: -1; } }
 @media (max-width: 520px) { .fields { grid-template-columns: 1fr; } }
+
+/* ---- API specification (drawn from the OpenAPI files) ---- */
+td.url { word-break: break-all; }
+.top-line { border-top: 1px solid var(--border); }
+.spec-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; padding: 18px; }
+.spec-head h2 { margin: 0 0 4px; font-size: 17px; font-weight: 600; }
+.spec-head p { margin: 0 0 8px; color: var(--text-2); }
+.spec-head .row { flex-wrap: wrap; }
+.spec-head > .row { flex: none; }
+.spec-head a.btn:hover { text-decoration: none; }
+.method { display: inline-block; font: 600 12px var(--mono); padding: 2px 8px; border-radius: 4px; background: var(--accent-soft); color: var(--accent-strong); }
+.spec-op header { display: flex; align-items: center; gap: 10px; }
+.spec-path { font-size: 15px; font-weight: 600; word-break: break-all; }
+.spec-summary { margin: 8px 0 0; font-weight: 500; }
+.spec-op > p.muted { margin: 4px 0 0; }
+#spec-doc h4 { margin: 24px 0 10px; font-size: 14px; font-weight: 600; }
+.spec-table { border: 1px solid var(--border); border-radius: 6px; overflow-x: auto; }
+.spec-table th, .spec-table td { padding: 8px 12px; }
+.spec-table td:first-child { white-space: nowrap; }
+.req { color: var(--bad); font-size: 12px; font-weight: 600; }
+.spec-table .muted { font-size: 12px; }
+.limits { margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 1.9; }
+code.val { font-size: 11.5px; padding: 1px 5px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface-2); color: var(--text-2); }
+.spec-body { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 16px; align-items: start; }
+.spec-body .msg-label code { font-weight: 400; color: var(--muted); }
+.spec-body pre.code { font-size: 12px; margin-bottom: 12px; }
+.spec-resp { border: 1px solid var(--border); border-radius: 6px; margin-bottom: 8px; }
+.spec-resp summary { display: flex; gap: 12px; align-items: baseline; padding: 10px 14px; cursor: pointer; list-style: none; }
+.spec-resp summary::-webkit-details-marker { display: none; }
+.spec-resp summary::after { content: "+"; margin-left: auto; color: var(--muted); font: 600 15px var(--mono); }
+.spec-resp[open] summary::after { content: "\2212"; }
+.spec-resp summary:hover { background: var(--surface-2); }
+.spec-resp > .spec-body { padding: 4px 14px 2px; }
+.spec-resp > .spec-table { margin: 4px 14px 14px; }
+.snippets { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.snippets pre.code { border-radius: 0; max-height: none; }
+pre.code.spec-source { max-height: none; }
+@media (max-width: 1100px) { .spec-body { grid-template-columns: 1fr; } .spec-head { flex-direction: column; } }

@@ -12,6 +12,17 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 
+// Errors are Problem Details (RFC 9457). "instance" is the X-Road message ID, so
+// both institutions can find the same request in their logs.
+function problem(req, res, status, code, title, detail) {
+  return res.status(status).type('application/problem+json').send(JSON.stringify({
+    type: `urn:dnrn:problem:${code}`, title, status, detail, instance: req.get('x-road-id'),
+  }));
+}
+
+// Fields without a value are left out of the answer.
+const withoutNulls = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null));
+
 const ISSUER = 'DNRN - Direcção Nacional dos Registos e Notariado';
 
 // Reads data/<fileName>. Returns the records keyed by document number and
@@ -58,10 +69,10 @@ function checkHandler(numberField, validate) {
     if (!text(holder.fullName, 200) || !normalizeName(holder.fullName)) problems.push('holder.fullName is required');
     if (!text(holder.dateOfBirth, 10) || !isDate(holder.dateOfBirth)) problems.push('holder.dateOfBirth is required (YYYY-MM-DD)');
     if (problems.length) {
-      return res.status(400).json({ error: 'INVALID_REQUEST', message: problems.join('; ') });
+      return problem(req, res, 400, 'invalid-request', 'Invalid request', problems.join('; '));
     }
     const steps = [];
-    const result = validate(body[numberField].trim(), holder, steps);
+    const result = withoutNulls(validate(body[numberField].trim(), holder, steps));
     // The request log keeps the number but masks the person.
     const request = { [numberField]: body[numberField].trim(), holder: maskHolder(holder) };
     Object.assign(res.locals, { transactionId: result.transactionId, steps, result, request });
@@ -102,4 +113,4 @@ function transactionId() {
   return 'DNRN-' + crypto.randomBytes(6).toString('hex').toUpperCase();
 }
 
-module.exports = { ISSUER, checkHandler, holderMatches, loadDataset, luhnOk, nowIso, today, transactionId };
+module.exports = { ISSUER, checkHandler, holderMatches, loadDataset, luhnOk, nowIso, problem, today, transactionId };

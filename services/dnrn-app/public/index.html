@@ -18,7 +18,7 @@
     </div>
     <nav class="nav">
       <a href="#live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg><span>Live</span></a>
-      <a href="#api"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg><span>API</span></a>
+      <a href="#api"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5"/></svg><span>API specification</span></a>
       <a href="#test-data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span>Test data</span></a>
     </nav>
   </aside>
@@ -71,37 +71,8 @@
         </section>
       </div>
 
-      <!-- API -->
-      <div class="view" id="view-api" hidden>
-        <section class="card">
-          <div class="card-body">
-            <dl class="kv" style="margin:0">
-              <dt>Base URL</dt><dd class="mono" id="api-base">–</dd>
-              <dt>X-Road URL</dt><dd class="mono" id="api-xroad">–</dd>
-              <dt>Header</dt><dd class="mono" id="api-header">–</dd>
-              <dt>Endpoint list (JSON)</dt><dd><a class="mono" href="api/v1/" id="api-index">GET /api/v1/</a></dd>
-            </dl>
-          </div>
-        </section>
-        <section class="card">
-          <div class="card-head"><h2>Endpoints</h2></div>
-          <div class="card-body flush">
-            <table>
-              <thead><tr><th>Service code</th><th>Method</th><th>Path</th><th>Description</th><th>Requests</th></tr></thead>
-              <tbody id="endpoints-body"><tr><td colspan="5" class="empty">…</td></tr></tbody>
-            </table>
-          </div>
-        </section>
-        <section class="card">
-          <div class="card-head"><h2>Example through X-Road</h2></div>
-          <div class="card-body"><pre class="code" id="api-example">…</pre></div>
-        </section>
-        <section class="card">
-          <div class="card-head"><h2>Code</h2><span class="spacer"></span><span class="muted small" id="code-summary"></span></div>
-          <div class="tabs" id="code-tabs"></div>
-          <div class="card-body"><pre class="code source" id="code-body">…</pre></div>
-        </section>
-      </div>
+      <!-- API specification, filled by spec-page.js -->
+      <div class="view" id="view-api" hidden></div>
 
       <!-- Test data -->
       <div class="view" id="view-test-data" hidden>
@@ -118,6 +89,9 @@
     </main>
   </div>
 </div>
+<script src="assets/snippets.js"></script>
+<script src="assets/openapi.js"></script>
+<script src="assets/spec-page.js"></script>
 <script src="assets/app.js"></script>
 </body>
 </html>

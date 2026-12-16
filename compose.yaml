@@ -116,6 +116,41 @@ services:
     networks:
       - xroad-network
 
+  serve-app:
+    # SERVE (business registration), simulated with fictional data. Offers
+    # business-registration to X-Road at http://serve-app:8080/api. Page:
+    # http://localhost:8400. Source in services/registry-app.
+    build: &registry-build
+      context: ./services/registry-app
+      additional_contexts:
+        dnrn: ./services/dnrn-app
+    image: xroad-workshop/registry-app:1.0
+    container_name: serve-app
+    restart: unless-stopped
+    read_only: true
+    environment:
+      INSTITUTION: serve
+    ports:
+      - "127.0.0.1:8400:8081"
+    networks:
+      - xroad-network
+
+  tax-app:
+    # Tax Authority (Ministry of Finance), simulated with fictional data.
+    # Offers tax-clearance at http://tax-app:8080/api. Same image as serve-app.
+    # Page: http://localhost:8500.
+    build: *registry-build
+    image: xroad-workshop/registry-app:1.0
+    container_name: tax-app
+    restart: unless-stopped
+    read_only: true
+    environment:
+      INSTITUTION: tax
+    ports:
+      - "127.0.0.1:8500:8081"
+    networks:
+      - xroad-network
+
   dntt-app:
     # DNTT information system (Django REST framework), the service consumer.
     # Validates identity cards with DNRN through its Security Server ss-mtc.

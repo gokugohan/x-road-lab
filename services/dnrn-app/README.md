@@ -5,7 +5,7 @@ The information system of **DNRN** (Direcção Nacional dos Registos e Notariado
 | Listener | Address | Who uses it |
 | --- | --- | --- |
 | REST API | `http://dnrn-app:8080/api` (Docker network only) | `ss-moj`, on behalf of X-Road consumers |
-| Landing page | <http://localhost:8200> | People: **Live** view of each request as it is received, processed and returned; **API** endpoints and source code (`/ui/source`, a fixed list of files); **Test data** |
+| Landing page | <http://localhost:8200> | People: **Live** view of each request as it is received, processed and returned; **API specification**: the OpenAPI 3 description of each service, as documentation and as the YAML file, with snippets for a consumer application; **Test data** |
 
 The API port is not published on the host, so consumers can only reach DNRN through X-Road. `GET /api/v1/` lists the endpoints as JSON, on the API and at <http://localhost:8200/api/v1/>.
 
@@ -13,10 +13,9 @@ From the host, call a service through the consumer Security Server `ss-mtc`:
 
 ```bash
 curl -H 'X-Road-Client: TEST/GOV/4321/DNTT' \
-     \
-  -H 'Content-Type: application/json' \
-  -d '{"cardNumber": "1002345674", "holder": {"fullName": "Maria Exemplo da Costa", "dateOfBirth": "1990-04-12"}}' \
-  'http://localhost:2080/r1/TEST/GOV/1234/DNRN/IdentityCard/v2/identity-cards/validity'
+     -H 'Content-Type: application/json' \
+     -d '{"cardNumber": "1002345674", "holder": {"fullName": "Maria Exemplo da Costa", "dateOfBirth": "1990-04-12"}}' \
+     'http://localhost:2080/r1/TEST/GOV/1234/DNRN/IdentityCard/v2/identity-cards/validity'
 ```
 
 ## Services
@@ -30,6 +29,12 @@ Each service is a separate X-Road REST service on the subsystem `TEST:GOV:1234:D
 | `CriminalRecord` | `POST /v2/criminal-record-certificates/verification` | `http://dnrn-app:8080/openapi/criminal-record.yaml` |
 
 `http://dnrn-app:8080/openapi.yaml` also serves the identity card description.
+
+### API Specification
+
+The files in `openapi/` follow OpenAPI 3.0.3, which X-Road accepts (3.0.x, or exactly 3.1.0), and the rules on the portal's **API specification** page. `ss-moj` reads them, and the landing page draws the documentation from the same files (<http://localhost:8200/#api>), so the two cannot differ. `npm test` checks that the services answer what the files say.
+
+Errors of DNRN are Problem Details (RFC 9457, `application/problem+json`). Errors of X-Road have the header `X-Road-Error`.
 
 ### Checking the Holder
 

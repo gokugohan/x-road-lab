@@ -1,7 +1,7 @@
 'use strict';
-// DNRN landing page: Live (requests as they arrive), API and Test data.
+// DNRN landing page: Live (requests as they arrive), API specification and Test data.
 
-const VIEWS = { live: 'Live', api: 'API', 'test-data': 'Test data' };
+const VIEWS = { live: 'Live', api: 'API specification', 'test-data': 'Test data' };
 const STATUS = {
   VALID: ['ok', 'Valid'],
   EXPIRED: ['warn', 'Expired'],
@@ -46,7 +46,10 @@ const statusOf = (r) => (r.response && r.response.status) || (r.status === 200 ?
 
 // ---------- Views ----------
 function showView() {
-  const view = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'live';
+  // #api/Passport opens the specification of one service.
+  const [name, service] = location.hash.slice(1).split('/');
+  const view = VIEWS[name] ? name : 'live';
+  if (view === 'api') SpecPage.select(service);
   document.querySelectorAll('.view').forEach((v) => { v.hidden = v.id !== 'view-' + view; });
   document.querySelectorAll('.nav a').forEach((a) => a.classList.toggle('active', a.getAttribute('href') === '#' + view));
   $('#heading').textContent = VIEWS[view];
@@ -198,33 +201,7 @@ function connect() {
   });
 }
 
-// ---------- API and test data ----------
-function renderApi() {
-  if (!index) return;
-  $('#api-base').textContent = index.baseUrl;
-  $('#api-header').textContent = index.xroadClientHeader;
-  $('#api-xroad').textContent = index.xroadBaseUrl + '/v2/…';
-  $('#api-index').textContent = 'GET ' + new URL('api/v1/', location.href).href;
-  const counts = Object.fromEntries((overview?.services || []).map((s) => [s.xroadServiceCode, s.requests.viaXRoad]));
-  $('#endpoints-body').innerHTML = index.endpoints.map((e) => `
-    <tr>
-      <td><code>${esc(e.serviceCode)}</code></td>
-      <td><span class="pill info">${esc(e.method)}</span></td>
-      <td class="mono">${esc(e.path)}</td>
-      <td>${esc(e.summary)}</td>
-      <td>${counts[e.serviceCode] ?? 0}</td>
-    </tr>`).join('') + index.other.map((e) => `
-    <tr>
-      <td class="muted">–</td>
-      <td><span class="pill info">${esc(e.method)}</span></td>
-      <td class="mono">${esc(e.path)}</td>
-      <td>${esc(e.summary)}</td>
-      <td></td>
-    </tr>`).join('');
-  const first = index.endpoints[0];
-  $('#api-example').textContent = `curl -H '${index.xroadClientHeader}' \\\n     -H 'Content-Type: application/json' \\\n     -d '${JSON.stringify(first.exampleBody)}' \\\n     '${first.xroadUrl}'`;
-}
-
+// ---------- Test data ----------
 function renderTestData() {
   if (!overview) return;
   if (!activeTab) activeTab = overview.services[0].id;
@@ -238,7 +215,7 @@ function renderTestData() {
 async function loadIndex() {
   try {
     [index, overview] = await Promise.all(['api/v1/', 'ui/overview'].map((u) => fetch(u, { cache: 'no-store' }).then((r) => r.json())));
-    renderApi();
+    SpecPage.setIndex(index);
     renderTestData();
   } catch { /* the live pill shows connection problems */ }
 }
@@ -251,29 +228,7 @@ async function loadRecent() {
   } catch { /* ignore */ }
 }
 
-// ---------- Code: the source files of this app, as they run ----------
-let sources = [];
-async function loadSources() {
-  try {
-    sources = (await (await fetch('ui/source', { cache: 'no-store' })).json()).files;
-    $('#code-tabs').innerHTML = sources.map((s, i) =>
-      `<button type="button" data-src="${i}" title="${esc(s.file)}">${esc(s.file.split('/').pop())}</button>`).join('');
-    showSource(0);
-  } catch { /* ignore */ }
-}
-async function showSource(i) {
-  document.querySelectorAll('[data-src]').forEach((b) => b.classList.toggle('on', Number(b.dataset.src) === i));
-  $('#code-summary').textContent = `${sources[i].file} · ${sources[i].summary}`;
-  const text = await (await fetch('ui/source/' + i, { cache: 'no-store' })).text();
-  $('#code-body').innerHTML = numbered(text);
-}
-function numbered(text) {
-  return text.replace(/\n$/, '').split('\n').map((l) => `<span class="ln">${esc(l)}</span>`).join('\n');
-}
-
 document.addEventListener('click', (e) => {
-  const src = e.target.closest('[data-src]');
-  if (src) { showSource(Number(src.dataset.src)); return; }
   const tab = e.target.closest('[data-tab]');
   if (tab) { activeTab = tab.dataset.tab; renderTestData(); return; }
   const row = e.target.closest('tr[data-i]');
@@ -284,5 +239,4 @@ window.addEventListener('hashchange', showView);
 showView();
 loadIndex();
 loadRecent();
-loadSources();
 connect();

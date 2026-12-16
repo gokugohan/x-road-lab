@@ -34,6 +34,36 @@ def check_birth_date(value):
     return value
 
 
+def check_tin(value):
+    value = clean_number(value)
+    if not re.fullmatch(r"[0-9]{7}", value):
+        raise ValidationError("The TIN has 7 digits.", code="format")
+    return value
+
+
+class LicenseForm(forms.Form):
+    """Application for a company transport license. Also checks the JSON of the API."""
+
+    tin = forms.CharField(label="Company TIN", max_length=20)
+    full_name = forms.CharField(label="Representative", max_length=200)
+    birth_date = forms.DateField(label="Date of birth")
+    card_number = forms.CharField(label="Identity card number", max_length=30)
+
+    def clean_tin(self):
+        return check_tin(self.cleaned_data["tin"])
+
+    def clean_full_name(self):
+        return clean_name(self.cleaned_data["full_name"])
+
+    def clean_birth_date(self):
+        return check_birth_date(self.cleaned_data["birth_date"])
+
+    def clean_card_number(self):
+        number = clean_number(self.cleaned_data["card_number"])
+        check_number("IDENTITY_CARD", number)
+        return number
+
+
 class DocumentForm(forms.Form):
     document_type = forms.ChoiceField(choices=CHOICES, initial=DEFAULT_TYPE)
     document_number = forms.CharField(max_length=30)

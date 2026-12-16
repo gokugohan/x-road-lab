@@ -8,4 +8,6 @@ def ui(request):
         "labels": OUTCOME_LABELS,
         "nav": request.resolver_match.url_name if request.resolver_match else "",
         "dnrn_url": settings.DNRN_LANDING_URL,
+        "serve_url": settings.SERVE_LANDING_URL,
+        "tax_url": settings.TAX_LANDING_URL,
     }

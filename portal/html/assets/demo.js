@@ -91,7 +91,6 @@
   let live = { ready: false, reason: T('Checking the live X-Road path…') };
   let run = null;          // data of the last exchange
   let selected = null;     // selected step index
-  let exchanges = 0;
   let busy = false;
 
   // ---------- Document and test numbers ----------
@@ -223,8 +222,6 @@
     run = asked;
     const answer = doLive(asked).catch(err => ({ ...asked, fatal: String(err && err.message || err) }));
     await animate(answer);
-    exchanges++;
-    $('kpi-exchanges').textContent = exchanges;
     showResult(run);
     fetchWire(run);
     fetchLogs(run);
@@ -276,6 +273,8 @@
   function parseXroadError(r, text) {
     let j = null;
     try { j = JSON.parse(text); } catch { /* not JSON */ }
+    // Errors of the DNRN app are Problem Details and also have a "type"; they are not X-Road errors.
+    if (/problem\+json/.test(r.headers.get('content-type') || '')) return null;
     const type = r.headers.get('x-road-error') || (j && j.type);
     if (!type) return null;
     return { type, message: (j && (j.message || j.detail)) || text.slice(0, 300), detail: j && j.detail };

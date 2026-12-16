@@ -33,9 +33,10 @@ The environment consists of the following containers, all attached to the bridge
 4. `ss-mtc`: Security Server for the service consumer (`niis/xroad-security-server-sidecar:7.8.3`).
 5. `dnrn-app`: DNRN app (Node.js, fictional data), the service provider information system on `ss-moj`. It offers the services `IdentityCard`, `Passport` and `CriminalRecord` (source in [`services/dnrn-app`](services/dnrn-app/README.md)). `ss-moj` reaches its API at `http://dnrn-app:8080`; its landing page, with a live view of the requests it receives, is at <http://localhost:8200>.
 6. `dntt-app`: DNTT app (Django REST framework), the service consumer information system on `ss-mtc`. It validates identity cards, passports and criminal record certificates with DNRN through `ss-mtc` and shows each exchange live (source in [`services/dntt-app`](services/dntt-app/README.md)), at <http://localhost:8100>.
-7. `portal`: demonstration portal (`nginx:1.27-alpine`) at <http://localhost:8300>: the landing page with links to both apps, a live demo where the browser plays the DNTT system for all three documents, live server status and the documentation.
-8. `cert-monitor`: read-only data for the **Certificates** page of the portal (source in [`services/cert-monitor`](services/cert-monitor/README.md)).
-9. `wire-mtc` and `wire-moj`: one listener beside each Security Server for **On the wire** in the live demo, which shows the encrypted bytes between the Security Servers next to the readable messages inside each ministry. For this demo only (source in [`services/wire-tap`](services/wire-tap/README.md)).
+7. `serve-app` and `tax-app`: SERVE (business registration) and the Tax Authority, simulated with fictional data, for the [company transport license](docs/transport-license.md). One image, source in [`services/registry-app`](services/registry-app/README.md). Pages at <http://localhost:8400> and <http://localhost:8500>.
+8. `portal`: demonstration portal (`nginx:1.27-alpine`) at <http://localhost:8300>: the landing page with links to both apps, a live demo where the browser plays the DNTT system for all three documents, live server status and the documentation.
+9. `cert-monitor`: read-only data for the **Certificates** page of the portal (source in [`services/cert-monitor`](services/cert-monitor/README.md)).
+10. `wire-mtc` and `wire-moj`: one listener beside each Security Server for **On the wire** in the live demo, which shows the encrypted bytes between the Security Servers next to the readable messages inside each ministry. For this demo only (source in [`services/wire-tap`](services/wire-tap/README.md)).
 
 Configuration and data are stored in named volumes, so you can recreate the containers without losing their state. See [Volumes and Resetting](#volumes-and-resetting).
 
@@ -100,14 +101,14 @@ The connection type of `DNTT` is HTTP.
 
 | Application | Address | Role | Pages |
 | --- | --- | --- | --- |
-| DNTT app | <http://localhost:8100> | Service consumer. An officer validates an identity card, passport or criminal record certificate; the app sends the request through `ss-mtc`. | **Validate** (live view of the exchange, payload of each step), **History**, **API** (endpoints and source code) |
-| DNRN app | <http://localhost:8200> | Service provider. Answers through `ss-moj` from its register of fictional documents. | **Live** (requests as they are received, processed and returned, in step with the DNTT app), **API** (endpoints and source code), **Test data** |
+| DNTT app | <http://localhost:8100> | Service consumer. An officer validates an identity card, passport or criminal record certificate; the app sends the request through `ss-mtc`. | **Validate** (live view of the exchange, payload of each step), **Company transport license** (asks SERVE, the Tax Authority and DNRN), **History**, **API** (endpoints and source code) |
+| DNRN app | <http://localhost:8200> | Service provider. Answers through `ss-moj` from its register of fictional documents. | **Live** (requests as they are received, processed and returned, in step with the DNTT app), **API specification** (OpenAPI 3 documentation and file), **Test data** |
 
 Open both side by side and validate a document in the DNTT app: the DNTT app shows the message travel through `ss-mtc` and `ss-moj`, with the times each server recorded, and the DNRN app shows the same request arrive, get checked and be answered. The **Live demo** of the portal (<http://localhost:8300/#demo>) plays the DNTT system in the browser and works the same way. Its panel **On the wire** shows the real bytes of the exchange: readable from DNTT to `ss-mtc` and from `ss-moj` to DNRN, encrypted between the two Security Servers.
 
 The three screens follow one timeline, so the packet reaches DNRN on all of them at the same moment. The sender adds the header `X-DNTT-Sent-At` (the DNTT app, or nginx for the portal), which X-Road passes through unchanged, and the DNRN app uses it to know how long the request took to arrive.
 
-Each app lists its endpoints at `GET /api/v1/`, and its **API** page shows its source code. See [6. Run the Scenario](docs/configuration-guide.md#6-run-the-scenario).
+Each app lists its endpoints at `GET /api/v1/`. See [6. Run the Scenario](docs/configuration-guide.md#6-run-the-scenario).
 
 ## Configuration
 
@@ -130,6 +131,7 @@ The user interfaces are available at:
 | Demonstration portal and docs | <http://localhost:8300> | – |
 | DNTT application (consumer) | <http://localhost:8100> | – |
 | DNRN register landing page (provider) | <http://localhost:8200> | – |
+| SERVE and Tax Authority (simulations, providers) | <http://localhost:8400>, <http://localhost:8500> | – |
 | Central Server | <https://localhost:4000> | `xrd` / `secret` |
 | Security Server `ss-moj` | <https://localhost:1000> | `xrd` / `secret` |
 | Security Server `ss-mtc` | <https://localhost:2000> | `xrd` / `secret` |

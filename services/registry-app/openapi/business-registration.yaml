@@ -1,0 +1,211 @@
+openapi: 3.0.3
+info:
+  title: SERVE Business Registration
+  version: "1.0.0"
+  description: >-
+    Says whether a company is registered and active, and whether a person may represent it. Simulation with fictional data, not connected to the real SERVE.
+  contact:
+    name: SERVE API support (simulation)
+    email: api-support@serve.example
+servers:
+  - url: http://serve-app:8080/api
+    description: SERVE information system (simulation). Only the Security Server calls this address.
+paths:
+  /v1/business-registrations/verification:
+    post:
+      operationId: verifyBusinessRegistration
+      summary: Check the registration of a company and its representative
+      parameters:
+        - $ref: "#/components/parameters/XRoadClient"
+        - $ref: "#/components/parameters/XRoadUserId"
+        - $ref: "#/components/parameters/XRoadIssue"
+      requestBody:
+        required: true
+        description: The company and the person who acts for it.
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistrationCheck"
+            example:
+              tin: "1000011"
+              representative:
+                fullName: Maria Exemplo da Costa
+                dateOfBirth: "1990-04-12"
+      responses:
+        "200":
+          description: The check was made. Read "status" for the result; an unknown TIN is also a 200.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegistrationResult"
+              examples:
+                active:
+                  summary: Active company
+                  value:
+                    tin: "1000011"
+                    status: ACTIVE
+                    statusDescription: The company is registered and active.
+                    companyName: Exemplo Transportes, Lda
+                    representativeAuthorized: true
+                    checkedAt: "2026-12-16T11:04:39Z"
+                    transactionId: SERVE-EA3588BB72C7
+                notFound:
+                  summary: Unknown TIN
+                  value:
+                    tin: "1000052"
+                    status: NOT_FOUND
+                    statusDescription: No company with this TIN is registered.
+                    checkedAt: "2026-12-16T11:04:39Z"
+                    transactionId: SERVE-93A63D279209
+        "400":
+          description: The request is not valid JSON, a field is missing or malformed, or X-Road-UserId is missing.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example:
+                type: urn:serve:problem:invalid-request
+                title: Invalid request
+                status: 400
+                detail: tin must be 7 digits
+                instance: 5ea48ae9-15c1-465a-be15-9b6ef2c7ef4a
+        "500":
+          description: Unexpected error at SERVE. Try again later.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example:
+                type: urn:serve:problem:internal-error
+                title: Internal error
+                status: 500
+                detail: Unexpected error at SERVE
+                instance: 5ea48ae9-15c1-465a-be15-9b6ef2c7ef4a
+        default:
+          description: X-Road refused or could not deliver the request. These answers come from a Security Server and always have the header X-Road-Error.
+          headers:
+            X-Road-Error:
+              description: The X-Road error type. Present only when the error happened in X-Road.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/XRoadError"
+              example:
+                type: server.serverproxy.access_denied
+                message: Request is not allowed
+                detail: 3c4d0f08-440f-417f-b935-bc801e103d51
+components:
+  parameters:
+    XRoadClient:
+      name: X-Road-Client
+      in: header
+      required: true
+      description: The subsystem that makes the request, as INSTANCE/CLASS/MEMBER/SUBSYSTEM.
+      schema:
+        type: string
+      example: TEST/GOV/4321/DNTT
+    XRoadUserId:
+      name: X-Road-UserId
+      in: header
+      required: true
+      description: The officer who makes the request, starting with the ISO country code.
+      schema:
+        type: string
+      example: TL-officer-17
+    XRoadIssue:
+      name: X-Road-Issue
+      in: header
+      required: false
+      description: The case or application that is the reason for the request.
+      schema:
+        type: string
+      example: TRL-2026-00012
+  schemas:
+    RegistrationCheck:
+      type: object
+      description: The company and the person who acts for it.
+      required: [tin, representative]
+      properties:
+        tin:
+          type: string
+          pattern: "^[0-9]{7}$"
+          description: Tax Identification Number of the company. The format is simplified for the simulation.
+        representative:
+          type: object
+          description: The person who acts for the company.
+          required: [fullName, dateOfBirth]
+          properties:
+            fullName:
+              type: string
+              maxLength: 200
+              description: Full name. Case, accents and extra spaces are ignored.
+            dateOfBirth:
+              type: string
+              format: date
+              description: Date of birth.
+    RegistrationResult:
+      type: object
+      description: Result of the check.
+      required: [tin, status, statusDescription, checkedAt, transactionId]
+      properties:
+        tin:
+          type: string
+          pattern: "^[0-9]{7}$"
+          description: Tax Identification Number of the company. The format is simplified for the simulation.
+        status:
+          type: string
+          enum: [ACTIVE, SUSPENDED, CLOSED, NOT_FOUND]
+          description: State of the registration.
+        statusDescription:
+          type: string
+          description: The result in words, for people. Do not program against this text.
+        companyName:
+          type: string
+          description: Registered name. Absent when the company was not found.
+        representativeAuthorized:
+          type: boolean
+          description: Whether this person may represent the company. Absent when the company was not found.
+        checkedAt:
+          type: string
+          format: date-time
+          description: When the check was made, in UTC.
+        transactionId:
+          type: string
+          description: SERVE's own ID of the check, for audit and support.
+    Problem:
+      type: object
+      description: An error of this service, as Problem Details (RFC 9457).
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          format: uri
+          description: Stable identifier of the kind of error.
+        title:
+          type: string
+          description: Short name of the error.
+        status:
+          type: integer
+          description: The HTTP status code.
+        detail:
+          type: string
+          description: What was wrong in this request. Never contains personal data.
+        instance:
+          type: string
+          description: The X-Road message ID of the request.
+    XRoadError:
+      type: object
+      description: An error made by a Security Server.
+      required: [type, message]
+      properties:
+        type:
+          type: string
+          description: The X-Road error type.
+        message:
+          type: string
+          description: What went wrong.
+        detail:
+          type: string
+          description: ID of the error in the Security Server log.

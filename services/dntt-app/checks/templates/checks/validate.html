@@ -96,5 +96,6 @@
 </section>
 {{ documents|json_script:"documents" }}
 {{ check_data|json_script:"check-data" }}
+<script src="{% static 'checks/exchange.js' %}" defer></script>
 <script src="{% static 'checks/validate.js' %}" defer></script>
 {% endblock %}
