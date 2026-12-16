@@ -8,27 +8,26 @@
 </head>
 <body>
 <div class="shell">
-  <aside class="sidebar">
+  <header class="sidebar">
     <div class="brand">
-      <div class="brand-mark">DNRN</div>
       <div>
         <div class="brand-name">DNRN</div>
         <div class="brand-sub">Registry and Notary</div>
       </div>
     </div>
-    <nav class="nav">
-      <a href="#live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg><span>Live</span></a>
-      <a href="#api"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5"/></svg><span>API specification</span></a>
-      <a href="#test-data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span>Test data</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="#live">Live</a>
+      <a href="#api">API specification</a>
+      <a href="#test-data">Test data</a>
     </nav>
-  </aside>
+  </header>
 
   <div class="main">
-    <header class="topbar">
+    <div class="topbar">
       <h1 id="heading">Live</h1>
       <span class="spacer"></span>
       <span class="pill" id="live-pill">Connecting…</span>
-    </header>
+    </div>
 
     <main class="content">
       <!-- Live: each request the API receives, as it is received, processed and returned -->

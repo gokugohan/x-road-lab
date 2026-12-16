@@ -144,7 +144,7 @@
       ? `<span class="status up">${T('X-Road path ready')}</span> ${T('Real request through ss-mtc and ss-moj, signed and logged by X-Road.')}`
       : `<span class="status checking">${T('not ready')}</span> ${escapeHtml(live.reason)} ${T('You can still run it to see where it stops.')}`;
     const k = $('kpi-live');
-    if (k) k.innerHTML = live.ready ? `<span class="status up">${T('ready')}</span>` : `<span class="status checking">${T('setup pending')}</span>`;
+    if (k) k.innerHTML = live.ready ? `<span class="status up">${T('ready')}</span>` : `<span class="status checking">${live.checked ? T('setup pending') : T('checking')}</span>`;
   }
 
   // Checks whether DNTT may call the selected service, using the X-Road metaservice
@@ -166,6 +166,7 @@
     } catch {
       live = { ready: false, reason: T('ss-mtc is not reachable.') };
     }
+    live.checked = true;
     renderModeNote();
   }
   renderModeNote();

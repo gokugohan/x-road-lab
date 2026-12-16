@@ -144,7 +144,7 @@
   async function checkAll() {
     await Promise.all(SERVICES.map(checkStatus));
     const n = Object.values(up).filter(Boolean).length;
-    document.getElementById('kpi-online').textContent = `${n}/${SERVICES.length}`;
+    document.getElementById('kpi-online').textContent = `${n} of ${SERVICES.length}`;
   }
   checkAll();
   setInterval(checkAll, 15000);
@@ -242,8 +242,7 @@
       if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     });
-    const cur = document.querySelector(`.nav a[data-tab="${tab}"]`), crumb = document.getElementById('crumb');
-    if (cur && crumb) crumb.textContent = cur.textContent.trim();
+    document.body.dataset.tab = tab; // the overview has its own header and bands
     if (part) part.scrollIntoView({ behavior: 'instant' });
     else if (scroll) window.scrollTo({ top: 0, behavior: 'instant' });
   }

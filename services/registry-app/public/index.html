@@ -8,27 +8,26 @@
 </head>
 <body>
 <div class="shell">
-  <aside class="sidebar">
+  <header class="sidebar">
     <div class="brand">
-      <div class="brand-mark" id="mark"></div>
       <div>
         <div class="brand-name" id="name"></div>
         <div class="brand-sub" id="full-name"></div>
       </div>
     </div>
-    <nav class="nav">
-      <a href="#api"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5"/></svg><span>API specification</span></a>
-      <a href="#requests"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg><span>Requests</span></a>
-      <a href="#test-data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span>Test data</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="#api">API specification</a>
+      <a href="#requests">Requests</a>
+      <a href="#test-data">Test data</a>
     </nav>
-  </aside>
+  </header>
 
   <div class="main">
-    <header class="topbar">
+    <div class="topbar">
       <h1 id="heading"></h1>
       <span class="spacer"></span>
       <span class="pill warn">Simulation, fictional data</span>
-    </header>
+    </div>
     <main class="content">
       <div class="view" id="view-api" hidden></div>
       <div class="view" id="view-requests" hidden>

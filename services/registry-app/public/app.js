@@ -40,7 +40,6 @@ async function loadRequests() {
 async function start() {
   const [inst, index] = await Promise.all([getJson('ui/institution'), getJson('api/v1/')]);
   document.title = `${inst.name} (simulation)`;
-  $('#mark').textContent = inst.mark;
   $('#name').textContent = inst.name;
   $('#full-name').textContent = inst.fullName;
   $('#test-head').innerHTML = `<tr>${inst.columns.map(([label]) => `<th>${esc(label)}</th>`).join('')}</tr>`;

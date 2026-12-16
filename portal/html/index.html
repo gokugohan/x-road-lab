@@ -5,122 +5,116 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Government Data Exchange · X-Road Interoperability Pilot</title>
   <meta name="description" content="X-Road interoperability pilot between the Ministry of Transport and Communications (DNTT) and the Ministry of Justice (DNRN): validation of identity cards, passports and criminal record certificates.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231e40af'/%3E%3Cpath d='M9 9l14 14M23 9L9 23' stroke='white' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%239b1c1f'/%3E%3Cpath d='M9 9l14 14M23 9L9 23' stroke='white' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="assets/style.css">
 </head>
-<body>
+<body data-tab="overview">
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="#overview">
-        <span class="brand-mark"><i data-icon="network"></i></span>
-        <span>Government Data Exchange<small>X-Road interoperability pilot · instance TEST</small></span>
-      </a>
+      <a class="brand" href="#overview">Government Data Exchange</a>
       <nav class="nav" aria-label="Main">
-        <span class="nav-label">X-Road pilot</span>
-        <a href="#overview" data-tab="overview"><i data-icon="activity"></i><span>Overview</span></a>
-        <a href="#specification" data-tab="specification"><i data-icon="filecheck"></i><span>API specification</span></a>
-        <a href="#demo" data-tab="demo"><i data-icon="play"></i><span>Live demo</span></a>
-        <a href="#environment" data-tab="environment"><i data-icon="server"></i><span>Environment</span></a>
-        <a href="#certificates" data-tab="certificates"><i data-icon="award"></i><span>Certificates</span></a>
-        <a href="#materials" data-tab="materials"><i data-icon="book"></i><span>Documents</span></a>
+        <a href="#overview" data-tab="overview">Overview</a>
+        <a href="#specification" data-tab="specification">API specification</a>
+        <a href="#demo" data-tab="demo">Live demo</a>
+        <a href="#environment" data-tab="environment">Environment</a>
+        <a href="#certificates" data-tab="certificates">Certificates</a>
+        <a href="#materials" data-tab="materials">Documents</a>
       </nav>
+      <span class="env-badge" title="Test environment with fictional data">Test environment</span>
     </div>
   </header>
-  <div class="appbar">
-    <div class="crumbs"><span>Government Data Exchange</span><i data-icon="chevron"></i><strong id="crumb">Overview</strong></div>
-    <span class="env-badge" title="Test environment with fictional data">Test environment</span>
-  </div>
 
   <!-- ===================== Overview ===================== -->
-  <div class="hero" data-view="overview">
-    <div class="hero-inner">
-      <div>
-        <span class="eyebrow">Interoperability pilot · MTC ⇄ MOJ</span>
-        <h1>Secure, trusted data exchange <em>between government institutions</em></h1>
-        <p>DNTT checks the documents of a driver's license applicant with DNRN, in real time over X-Road.</p>
-        <div class="hero-actions">
-          <a class="btn accent lg" href="#specification"><i data-icon="filecheck"></i> API specification</a>
-          <a class="btn btn-ghost lg" href="#demo"><i data-icon="play"></i> Run the demonstration</a>
-        </div>
+  <div class="hero on-dark" data-view="overview">
+    <div class="pitch">
+      <h1>Government institutions share data, and X&#8209;Road protects it</h1>
+      <p>DNTT checks the documents of a driver's license applicant with DNRN, in real time. Every request is signed, encrypted and logged.</p>
+      <div class="hero-actions">
+        <a class="btn primary" href="#demo">Run the demonstration</a>
+        <a class="btn" href="#specification">API specification</a>
       </div>
-      <dl class="hero-status" aria-label="Status">
-        <dt>X-Road path DNTT → DNRN</dt><dd id="kpi-live"><span class="status checking">checking</span></dd>
-        <dt>Components online</dt><dd><a href="#environment" id="kpi-online">–</a></dd>
-      </dl>
     </div>
+    <section class="sheet" aria-labelledby="sheet-title">
+      <h2 id="sheet-title">Components of the pilot</h2>
+      <ul>
+        <li><a href="https://localhost:4000" target="_blank" rel="noopener">Central Server</a><span class="status checking" data-app-status="cs">checking</span></li>
+        <li><a href="https://localhost:2000" target="_blank" rel="noopener">Security Server, MTC</a><span class="status checking" data-app-status="ss-mtc">checking</span></li>
+        <li><a href="https://localhost:1000" target="_blank" rel="noopener">Security Server, MOJ</a><span class="status checking" data-app-status="ss-moj">checking</span></li>
+        <li><a href="http://localhost:8888/testca/" target="_blank" rel="noopener">Certificate authority</a><span class="status checking" data-app-status="ca">checking</span></li>
+        <li><a href="http://localhost:8100" target="_blank" rel="noopener">DNTT</a><span class="status checking" data-app-status="dntt-app">checking</span></li>
+        <li><a href="http://localhost:8200" target="_blank" rel="noopener">DNRN</a><span class="status checking" data-app-status="dnrn-app">checking</span></li>
+        <li><a href="http://localhost:8400" target="_blank" rel="noopener">SERVE</a><span class="status checking" data-app-status="serve-app">checking</span></li>
+        <li><a href="http://localhost:8500" target="_blank" rel="noopener">Tax Authority</a><span class="status checking" data-app-status="tax-app">checking</span></li>
+        <li class="total"><a href="#environment">Online</a><span id="kpi-online">–</span></li>
+        <li><span>X-Road path, DNTT to DNRN</span><span id="kpi-live"><span class="status checking">checking</span></span></li>
+      </ul>
+    </section>
   </div>
 
   <main class="container">
 
-    <section data-view="overview">
-      <div class="section-head compact">
-        <div>
-          <span class="eyebrow">Business scenario</span>
-          <h2>Document validation for driver's license services</h2>
-        </div>
+    <section class="band split" data-view="overview">
+      <div>
+        <h2>A document is checked where it was issued</h2>
+        <p>DNTT asks the institution that issued the document, and gets only the answer it needs.</p>
+        <p class="asked">Is this document valid, and does it belong to this applicant?</p>
+        <div class="actions"><a class="btn primary" href="#demo">Check a document</a></div>
       </div>
-      <div class="card usecase">
-        <div class="org consumer">
-          <div class="org-head">
-            <div class="org-icon"><i data-icon="car"></i></div>
-            <div><h3>DNTT</h3><div class="ministry">Direcção Nacional dos Transportes Terrestres<br>Ministry of Transport and Communications</div></div>
-          </div>
-          <span class="tag consumer">Service consumer</span>
+      <div class="parties">
+        <div>
+          <h3>DNTT asks</h3>
+          <div class="ministry">Direcção Nacional dos Transportes Terrestres<br>Ministry of Transport and Communications</div>
           <dl>
-            <dt>Subsystem</dt><dd><code>TEST:GOV:4321:DNTT</code></dd>
-            <dt>Security Server</dt><dd><code>ss-mtc</code></dd>
-            <dt>Needs</dt><dd>Is this document valid?</dd>
-            <dt>Application</dt><dd><a href="http://localhost:8100" target="_blank" rel="noopener">DNTT app</a> <span class="status checking" data-app-status="dntt-app">checking</span></dd>
+            <div><dt>Subsystem</dt><dd><code>TEST:GOV:4321:DNTT</code></dd></div>
+            <div><dt>Security Server</dt><dd><code>ss-mtc</code></dd></div>
+            <div><dt>Application</dt><dd><a href="http://localhost:8100" target="_blank" rel="noopener">DNTT app</a></dd></div>
           </dl>
         </div>
-        <div class="usecase-mid">
-          <span class="msg-chip req"><i data-icon="idcard"></i> Request: document and holder</span>
-          <div class="exchange-line" aria-hidden="true"></div>
-          <div class="exchange-label"><strong>X-Road</strong>signed · encrypted · logged · access-controlled</div>
-          <span class="msg-chip res"><i data-icon="check"></i> Response: valid / invalid</span>
-        </div>
-        <div class="org provider">
-          <div class="org-head">
-            <div class="org-icon"><i data-icon="landmark"></i></div>
-            <div><h3>DNRN</h3><div class="ministry">Direcção Nacional dos Registos e Notariado<br>Ministry of Justice</div></div>
-          </div>
-          <span class="tag provider">Service provider</span>
+        <div>
+          <h3>DNRN answers</h3>
+          <div class="ministry">Direcção Nacional dos Registos e Notariado<br>Ministry of Justice</div>
           <dl>
-            <dt>Subsystem</dt><dd><code>TEST:GOV:1234:DNRN</code></dd>
-            <dt>Security Server</dt><dd><code>ss-moj</code></dd>
-            <dt>Services</dt><dd><code>IdentityCard</code>, <code>Passport</code>, <code>CriminalRecord</code> (REST)</dd>
-            <dt>Application</dt><dd><a href="http://localhost:8200" target="_blank" rel="noopener">DNRN app</a> <span class="status checking" data-app-status="dnrn-app">checking</span></dd>
-            <dt>API</dt><dd><a href="http://localhost:8200/#api" target="_blank" rel="noopener">Specification and documentation</a></dd>
+            <div><dt>Subsystem</dt><dd><code>TEST:GOV:1234:DNRN</code></dd></div>
+            <div><dt>Security Server</dt><dd><code>ss-moj</code></dd></div>
+            <div><dt>Application</dt><dd><a href="http://localhost:8200" target="_blank" rel="noopener">DNRN app</a>, <a href="http://localhost:8200/#api" target="_blank" rel="noopener">API specification</a></dd></div>
           </dl>
         </div>
+        <p class="between">Between the two ministries, X-Road keeps each message <mark>signed, encrypted, logged and access-controlled</mark>.</p>
       </div>
     </section>
 
-    <section data-view="overview">
-      <div class="card scenario-two">
-        <div>
-          <h3>Company transport license</h3>
-          <p>DNTT asks three institutions about one company, and gets one result.</p>
-        </div>
-        <ul>
-          <li><a href="http://localhost:8400" target="_blank" rel="noopener">SERVE</a> Is the company active? <span class="status checking" data-app-status="serve-app">checking</span></li>
-          <li><a href="http://localhost:8500" target="_blank" rel="noopener">Tax Authority</a> Are there tax debts? <span class="status checking" data-app-status="tax-app">checking</span></li>
-          <li><a href="http://localhost:8200" target="_blank" rel="noopener">DNRN</a> Is the identity card valid? <span class="status checking" data-app-status="dnrn-app">checking</span></li>
-        </ul>
-        <div class="scenario-actions">
-          <a class="btn primary" href="http://localhost:8100/transport-license" target="_blank" rel="noopener"><i data-icon="external"></i> Open in DNTT app</a>
+    <section class="band split" data-view="overview">
+      <div>
+        <h2>Company transport license</h2>
+        <p>DNTT asks three institutions about one company, and gets one result.</p>
+        <div class="actions">
+          <a class="btn primary" href="http://localhost:8100/transport-license" target="_blank" rel="noopener">Open in DNTT app</a>
           <a class="btn" href="docs.html?doc=license">Setup guide</a>
         </div>
       </div>
+      <ul class="questions">
+        <li><a href="http://localhost:8400" target="_blank" rel="noopener">SERVE</a><span>Is the company active?</span><span class="status checking" data-app-status="serve-app">checking</span></li>
+        <li><a href="http://localhost:8500" target="_blank" rel="noopener">Tax Authority</a><span>Are there tax debts?</span><span class="status checking" data-app-status="tax-app">checking</span></li>
+        <li><a href="http://localhost:8200" target="_blank" rel="noopener">DNRN</a><span>Is the identity card valid?</span><span class="status checking" data-app-status="dnrn-app">checking</span></li>
+      </ul>
+    </section>
+
+    <section class="band closing on-dark" data-view="overview">
+      <h2>What this pilot is, and is not</h2>
+      <dl>
+        <div><dt>The exchange is real</dt><dd>Each request passes through two X-Road Security Servers.</dd></div>
+        <div><dt>The data is fictional</dt><dd>The applications of the institutions are demonstrations with test data, not the real systems.</dd></div>
+        <div><dt>It is a test environment</dt><dd>It is not for production use.</dd></div>
+      </dl>
+      <div class="hero-actions"><a class="btn primary" href="#demo">Run the demonstration</a><a class="btn" href="#materials">Read the documents</a></div>
     </section>
 
     <!-- ===================== API specification ===================== -->
     <section data-view="specification" id="api-rules" hidden>
       <div class="section-head compact">
         <div>
-          <span class="eyebrow">API specification · draft 0.1</span>
           <h2>How an institution builds its API for X-Road</h2>
-          <p class="section-lead">The rules for every REST API published on X-Road. Rules marked <span class="rule-xroad">X-Road</span> come from X-Road itself; the others are the common rules between institutions.</p>
+          <p class="section-lead">Draft 0.1. The rules for every REST API published on X-Road. Rules marked <span class="rule-xroad">X-Road</span> come from X-Road itself; the others are the common rules between institutions.</p>
         </div>
         <div class="spec-actions">
           <a class="btn primary" href="assets/openapi-template.yaml" download><i data-icon="download"></i> OpenAPI template</a>
@@ -273,7 +267,6 @@ X-Road-Error: server.serverproxy.access_denied
     <section data-view="demo" hidden>
       <div class="section-head compact">
         <div>
-          <span class="eyebrow">Live demonstration</span>
           <h2>Validate a document through X-Road</h2>
           <p class="section-lead">This page acts as the DNTT information system and sends a real request: ss-mtc signs it, ss-moj verifies it and asks DNRN. Keep the <a href="http://localhost:8200" target="_blank" rel="noopener">DNRN app</a> open next to it to see the request arrive.</p>
         </div>
@@ -408,7 +401,6 @@ X-Road-Error: server.serverproxy.access_denied
     <section data-view="environment" hidden>
       <div class="section-head compact">
         <div>
-          <span class="eyebrow">Environment</span>
           <h2>Components of the pilot environment</h2>
           <p class="section-lead">Status is checked every 15 seconds. X-Road servers need 2–4 minutes after a restart before they respond.</p>
         </div>
@@ -425,7 +417,6 @@ X-Road-Error: server.serverproxy.access_denied
     <section data-view="certificates" hidden>
       <div class="section-head compact">
         <div>
-          <span class="eyebrow">Certificates</span>
           <h2>Certificates issued by the X-Road CA</h2>
           <p class="section-lead" id="cert-checked">Loading…</p>
         </div>
@@ -455,7 +446,6 @@ X-Road-Error: server.serverproxy.access_denied
     <section data-view="materials" hidden>
       <div class="section-head compact">
         <div>
-          <span class="eyebrow">Documents</span>
           <h2>Documentation and setup</h2>
         </div>
       </div>
@@ -555,8 +545,8 @@ X-Road-Error: server.serverproxy.access_denied
 
   <footer>
     <div class="footer-inner">
-      <span>Government Data Exchange · X-Road interoperability pilot · test environment with fictional data, not for production use.</span>
-      <span>Built on <a href="https://x-road.global/" target="_blank" rel="noopener">X-Road</a> 7.8 · served by the <code>portal</code> container</span>
+      <span>X-Road interoperability pilot, instance TEST. Built on <a href="https://x-road.global/" target="_blank" rel="noopener">X-Road</a> 7.8.</span>
+      <span>Photo: Cristo Rei beach, Dili. <a href="https://commons.wikimedia.org/wiki/File:4K_UHD_Strand_Osttimor_2019-08-01.jpg" target="_blank" rel="noopener">DrTrumpet</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0" target="_blank" rel="noopener">CC BY-SA 4.0</a></span>
     </div>
   </footer>
   <div class="toast" id="toast"></div>
