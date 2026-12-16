@@ -1,6 +1,6 @@
 # DNRN App (Node.js)
 
-The information system of **DNRN** (Direcção Nacional dos Registos e Notariado, Ministry of Justice) in the workshop: the **service provider**. It answers other institutions' questions about documents DNRN issued, and returns only the status of a document, never the holder's personal data. The consumer sends the document number with the holder's full name and date of birth, and DNRN answers whether they belong together. All data is fictional.
+The information system of **DNRN** (Direcção Nacional dos Registos e Notariado, Ministry of Justice) in the demonstration: the **service provider**. It answers other institutions' questions about documents DNRN issued, and returns only the status of a document, never the holder's personal data. The consumer sends the document number with the holder's full name and date of birth, and DNRN answers whether they belong together. All data is fictional.
 
 | Listener | Address | Who uses it |
 | --- | --- | --- |

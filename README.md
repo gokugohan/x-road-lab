@@ -1,120 +1,166 @@
-# X-Road 7 Interoperability Demo: Document Validation between DNTT and DNRN
+# X-Road 7 Interoperability Demo
 
-This project demonstrates **interoperability** between two government institutions: they exchange data securely over **X-Road**, without building a point-to-point integration between them.
+This project demonstrates **interoperability** between government institutions: they exchange data securely over **X-Road**, without building a connection between each pair of systems.
 
-**The scenario.** Before issuing or renewing a driver's license, DNTT (Direcção Nacional dos Transportes Terrestres, Ministry of Transport and Communications) asks DNRN (Direcção Nacional dos Registos e Notariado, Ministry of Justice) whether the applicant's identity card, passport and criminal record certificate are valid and belong to the applicant. DNTT sends the document number with the applicant's full name and date of birth, because a number alone would also confirm somebody else's document. DNRN answers with the status of the document only, never the holder's personal data.
+Everything runs on one computer with Docker Compose. All data is fictional. This is a demonstration, not an official system or publication of any institution.
 
-**The data exchange.** Neither system calls the other directly. The DNTT app (service consumer) sends its request to its own Security Server, `ss-mtc`. The request goes to DNRN's Security Server, `ss-moj`, which passes it to the DNRN app (service provider). Every message is signed, encrypted in transit and logged on both sides, and DNRN decides which member may call which service.
+## The Two Scenarios
 
-**The X-Road ecosystem.** The environment is a complete small X-Road instance: a Central Server that keeps the list of members and their services, trust services (a test CA, OCSP and time-stamping) that certify each member, and one Security Server per institution. More ministries and institutions can join the same ecosystem later and use DNRN's services, or offer their own, in the same way. See [Production Requirements](docs/production-requirements.md) for how it grows.
+| Scenario | Who asks | Who answers |
+| --- | --- | --- |
+| **Driver's license.** Is this document valid, and does it belong to the applicant? | DNTT | DNRN |
+| **[Company transport license](docs/transport-license.md).** Can this company get a license? | DNTT | SERVE, the Tax Authority and DNRN |
 
-Everything runs locally with Docker Compose. All data is fictional. This is a demonstration, not an official system or publication of any ministry.
+- **DNTT**: Direcção Nacional dos Transportes Terrestres, Ministry of Transport and Communications (MTC).
+- **DNRN**: Direcção Nacional dos Registos e Notariado, Ministry of Justice (MOJ).
+- **SERVE** (business registration) and the **Tax Authority** (Ministry of Finance) are simulations. They are not connected to the real systems.
 
-The setup follows the NIIS Knowledge Base article [How to Set Up a Local Test Environment Using Docker Compose](https://nordic-institute.atlassian.net/wiki/spaces/XRDKB/pages/281739671/How+to+Set+Up+a+Local+Test+Environment+Using+Docker+Compose) and adds pre-made configuration files, helper scripts and example requests.
+Each institution answers only the question. DNRN never sends the holder's personal data, and the Tax Authority never says how much a company owes. DNTT sends the person's full name and date of birth with a document number, because a number alone would also confirm somebody else's document.
+
+## How It Works
+
+No system calls another institution directly:
+
+```text
+DNTT app ──HTTP──> ss-mtc ══encrypted and signed══> ss-moj ──HTTP──> DNRN app
+                                                           ├──HTTP──> SERVE app
+                                                           └──HTTP──> Tax Authority app
+```
+
+1. DNTT sends its request to its own Security Server, `ss-mtc`.
+2. `ss-mtc` signs the message and sends it encrypted to `ss-moj`, the Security Server of the providers.
+3. `ss-moj` verifies the signature, checks whether DNTT may call this service, and passes the request to the provider's app.
+
+Both Security Servers log every message. The Central Server keeps the list of members, and a test CA certifies them.
+
+SERVE and the Tax Authority share `ss-moj` with DNRN only to keep the demonstration small. For how this grows in a real deployment, see [Production Requirements](docs/production-requirements.md).
 
 ## Prerequisites
 
-Running the demonstration environment requires a computer that meets the following minimum requirements:
+- **Computer:** 4 vCPUs, 16 GB of RAM and 30 GB of free disk space
+- **Operating system:** Linux, macOS, or Windows with WSL 2. The scripts in `scripts/` need bash
+- **Software:** Git, Docker and a recent Docker Compose (2.17 or later)
+- **Network:** an Internet connection, to download the images
 
-- **CPU:** 4 vCPUs
-- **RAM:** 16 GB
-- **Storage:** 30 GB of available disk space
-- **Installed software:** Git, Docker, and Docker Compose
-- **Network:** Internet connection of at least 100 Mbps
-- **Operating system:** Linux or macOS is required to run the utility scripts in `scripts/`
+## Getting Started
 
-## Overview
+**The first time**
 
-The environment consists of the following containers, all attached to the bridge network `xroad-mtc-network`:
+1. Get the code. Give the folder a name, because the name of the repository starts with a hyphen:
 
-1. `cs`: Central Server (`niis/xroad-central-server:noble-7.8.3`).
-2. `ca`: test CA with an OCSP responder, a TSA and an ACME server (`ghcr.io/nordic-institute/xrddev-testca:latest`).
-3. `ss-moj`: Security Server for the management services provider and the service provider (`niis/xroad-security-server-sidecar:7.8.3`).
-4. `ss-mtc`: Security Server for the service consumer (`niis/xroad-security-server-sidecar:7.8.3`).
-5. `dnrn-app`: DNRN app (Node.js, fictional data), the service provider information system on `ss-moj`. It offers the services `IdentityCard`, `Passport` and `CriminalRecord` (source in [`services/dnrn-app`](services/dnrn-app/README.md)). `ss-moj` reaches its API at `http://dnrn-app:8080`; its landing page, with a live view of the requests it receives, is at <http://localhost:8200>.
-6. `dntt-app`: DNTT app (Django REST framework), the service consumer information system on `ss-mtc`. It validates identity cards, passports and criminal record certificates with DNRN through `ss-mtc` and shows each exchange live (source in [`services/dntt-app`](services/dntt-app/README.md)), at <http://localhost:8100>.
-7. `serve-app` and `tax-app`: SERVE (business registration) and the Tax Authority, simulated with fictional data, for the [company transport license](docs/transport-license.md). One image, source in [`services/registry-app`](services/registry-app/README.md). Pages at <http://localhost:8400> and <http://localhost:8500>.
-8. `portal`: demonstration portal (`nginx:1.27-alpine`) at <http://localhost:8300>: the landing page with links to both apps, a live demo where the browser plays the DNTT system for all three documents, live server status and the documentation.
-9. `cert-monitor`: read-only data for the **Certificates** page of the portal (source in [`services/cert-monitor`](services/cert-monitor/README.md)).
-10. `wire-mtc` and `wire-moj`: one listener beside each Security Server for **On the wire** in the live demo, which shows the encrypted bytes between the Security Servers next to the readable messages inside each ministry. For this demo only (source in [`services/wire-tap`](services/wire-tap/README.md)).
+   ```bash
+   git clone https://github.com/gokugohan/-x-road-lab.git x-road-lab
+   cd x-road-lab
+   ```
 
-Configuration and data are stored in named volumes, so you can recreate the containers without losing their state. See [Volumes and Resetting](#volumes-and-resetting).
+2. Start the containers:
 
-![Demonstration environment: Central Server, trust services, Security Servers ss-mtc and ss-moj, the DNTT and DNRN apps and the portal](docs/workshop-environment.svg)
+   ```bash
+   docker compose up -d
+   ```
 
-The diagram is drawn with the X-Road draw.io library. Its source is [`docs/workshop-environment.drawio`](docs/workshop-environment.drawio).
+3. Configure X-Road with the [Configuration Guide](docs/configuration-guide.md). The driver's license scenario works after this step.
+4. Add SERVE and the Tax Authority with the [Company Transport License](docs/transport-license.md) guide.
 
-## Run the Containers
+A new environment has no X-Road members, certificates or services. The apps start, but they cannot reach each other until you finish steps 3 and 4.
 
-Start the environment from the repository root:
-
-```bash
-docker compose up -d
-```
-
-After the environment is configured, start it with [`scripts/start-demo.sh`](scripts/start-demo.sh) instead. The script runs `docker compose up -d`, waits for the Central Server and both Security Servers, which can take about 6 minutes, and empties the OCSP caches if a Security Server reports that it has no authentication certificate, which is usual after a restart. It then checks the X-Road path and lists the services that DNTT may call:
+**Every other time**
 
 ```bash
 scripts/start-demo.sh
 ```
 
-Follow the logs of all containers:
+The script starts the containers, waits for the servers (about 6 minutes), empties the OCSP caches if a Security Server reports that it has no authentication certificate, which is usual after a restart, and checks that DNTT can call DNRN.
 
-```bash
-docker compose logs -f
-```
+> [!WARNING]
+> The Central Server and Certificate Authority (CA) images are intended for testing only. Do not use them in production.
 
-Follow the logs of a single container, for example `ss-moj`:
+## Where to Open Everything
+
+| Page | Address | Login |
+| --- | --- | --- |
+| **Portal**: overview, API specification, live demo, certificates, documents | <http://localhost:8300> | – |
+| **DNTT app**: validate a document, company transport license, history | <http://localhost:8100> | – |
+| **DNRN app**: live requests, API specification, test data | <http://localhost:8200> | – |
+| **SERVE app**: API specification, requests, test data | <http://localhost:8400> | – |
+| **Tax Authority app**: API specification, requests, test data | <http://localhost:8500> | – |
+| Central Server | <https://localhost:4000> | `xrd` / `secret` |
+| Security Server `ss-moj` | <https://localhost:1000> | `xrd` / `secret` |
+| Security Server `ss-mtc` | <https://localhost:2000> | `xrd` / `secret` |
+| Test CA | <http://localhost:8888/testca/> | – |
+
+> [!WARNING]
+> Do not open several X-Road servers in the same browser at the same time, because their sessions conflict. Use separate browsers or private windows instead.
+
+## Running the Demonstration
+
+- **Driver's license:** open the DNTT app and the DNRN app side by side, press a test data button and then **Validate**. DNTT shows the message travel through the Security Servers while DNRN receives it, checks it and answers.
+- **Company transport license:** in the DNTT app, open **Company transport license**, press a test data button and then **Check application**. The three questions travel to the three institutions, and DNTT shows one decision. It is **Ready to license** only when all three confirm.
+- **On the wire:** this panel shows the real bytes of a message: readable inside each ministry, encrypted between the two Security Servers. It is on the company transport license page and in the portal's [Live demo](http://localhost:8300/#demo).
+
+The animations are slowed down so people can follow them. The times shown are the ones the servers recorded.
+
+## Containers
+
+All containers are attached to the network `xroad-mtc-network`.
+
+| Container | What it is | Source |
+| --- | --- | --- |
+| `central-service` | Central Server 7.8.3. Its name inside the network is `cs` | NIIS image |
+| `ca` | Test CA with OCSP, time-stamping and ACME | NIIS image |
+| `ss-moj` | Security Server 7.8.3 of the providers and the management services | NIIS image |
+| `ss-mtc` | Security Server 7.8.3 of the consumer, DNTT | NIIS image |
+| `dntt-app` | DNTT app (Django REST framework) | [`services/dntt-app`](services/dntt-app/README.md) |
+| `dnrn-app` | DNRN app (Node.js) | [`services/dnrn-app`](services/dnrn-app/README.md) |
+| `serve-app`, `tax-app` | SERVE and Tax Authority simulations (Node.js), one image | [`services/registry-app`](services/registry-app/README.md) |
+| `portal` | Portal (nginx) | `portal/` |
+| `cert-monitor` | Data for the **Certificates** page of the portal | [`services/cert-monitor`](services/cert-monitor/README.md) |
+| `wire-mtc`, `wire-moj` | Listeners for **On the wire**. For this demonstration only, never beside a real Security Server | [`services/wire-tap`](services/wire-tap/README.md) |
+
+![Central Server, trust services, the two Security Servers, the DNTT and DNRN apps and the portal](docs/workshop-environment.svg)
+
+The diagram shows the driver's license scenario, without the SERVE and Tax Authority apps. Its source is [`docs/workshop-environment.drawio`](docs/workshop-environment.drawio).
+
+To follow the logs of one container, for example `ss-moj`:
 
 ```bash
 docker logs -f ss-moj
 ```
 
-> [!WARNING]
-> The Central Server and Certificate Authority (CA) images are intended for testing only. Do not use them in production.
+## Members and Services
 
-When the containers are running, configure the environment with the [Configuration Guide](docs/configuration-guide.md).
+The X-Road instance is `TEST`. Its member classes are `GOV` (Government) and `COM` (Companies).
 
-## Members and Subsystems
-
-The demonstration builds the following X-Road instance `TEST`. Member classes are `COM` (Companies) and `GOV` (Government).
-
-| Member name | Member identifier | Subsystem | Subsystem role | Security Server |
-| --- | --- | --- | --- | --- |
-| Ministry of Justice | `TEST:GOV:1234` | – | Security Server owner | `ss-moj` |
-| Ministry of Justice | `TEST:GOV:1234` | Management (`TEST:GOV:1234:MANAGEMENT`) | Management services provider | `ss-moj` |
-| Ministry of Justice | `TEST:GOV:1234` | DNRN (`TEST:GOV:1234:DNRN`) | Provider of the `IdentityCard`, `Passport` and `CriminalRecord` services | `ss-moj` |
-| Ministry of Transport and Communications | `TEST:GOV:4321` | – | Security Server owner | `ss-mtc` |
-| Ministry of Transport and Communications | `TEST:GOV:4321` | DNTT (`TEST:GOV:4321:DNTT`) | Consumer of `IdentityCard` | `ss-mtc` |
-
-`DNRN` provides the following REST services. `DNTT` has access to `IdentityCard` only.
-
-| Service | Type | OpenAPI description | Service URL |
+| Member | Identifier | Subsystem | Security Server |
 | --- | --- | --- | --- |
-| `IdentityCard` | REST (OpenAPI 3) | `http://dnrn-app:8080/openapi/identity-card.yaml` | `http://dnrn-app:8080/api` |
-| `Passport` | REST (OpenAPI 3) | `http://dnrn-app:8080/openapi/passport.yaml` | `http://dnrn-app:8080/api` |
-| `CriminalRecord` | REST (OpenAPI 3) | `http://dnrn-app:8080/openapi/criminal-record.yaml` | `http://dnrn-app:8080/api` |
+| Ministry of Justice | `TEST:GOV:1234` | `MANAGEMENT` (management services), `DNRN` | `ss-moj` (owner) |
+| Ministry of Transport and Communications | `TEST:GOV:4321` | `DNTT` | `ss-mtc` (owner) |
+| SERVE (simulation) | `TEST:GOV:3001` | `SERVE` | `ss-moj` |
+| Ministry of Finance (simulation) | `TEST:GOV:3002` | `TaxAuthority` | `ss-moj` |
 
-The connection type of `DNTT` is HTTP.
+All services are REST, described with OpenAPI 3. `ss-moj` reads the description from the app.
 
-## The Two Applications
+| Service | OpenAPI description | DNTT has access |
+| --- | --- | --- |
+| `DNRN/IdentityCard` | `http://dnrn-app:8080/openapi/identity-card.yaml` | Yes |
+| `DNRN/Passport` | `http://dnrn-app:8080/openapi/passport.yaml` | No |
+| `DNRN/CriminalRecord` | `http://dnrn-app:8080/openapi/criminal-record.yaml` | No |
+| `SERVE/business-registration` | `http://serve-app:8080/openapi/business-registration.yaml` | Yes |
+| `TaxAuthority/tax-clearance` | `http://tax-app:8080/openapi/tax-clearance.yaml` | Yes |
 
-| Application | Address | Role | Pages |
-| --- | --- | --- | --- |
-| DNTT app | <http://localhost:8100> | Service consumer. An officer validates an identity card, passport or criminal record certificate; the app sends the request through `ss-mtc`. | **Validate** (live view of the exchange, payload of each step), **Company transport license** (asks SERVE, the Tax Authority and DNRN), **History**, **API** (endpoints and source code) |
-| DNRN app | <http://localhost:8200> | Service provider. Answers through `ss-moj` from its register of fictional documents. | **Live** (requests as they are received, processed and returned, in step with the DNTT app), **API specification** (OpenAPI 3 documentation and file), **Test data** |
+DNTT has no access to `Passport` and `CriminalRecord` on purpose: validating a passport shows how X-Road refuses a request (`access_denied`).
 
-Open both side by side and validate a document in the DNTT app: the DNTT app shows the message travel through `ss-mtc` and `ss-moj`, with the times each server recorded, and the DNRN app shows the same request arrive, get checked and be answered. The **Live demo** of the portal (<http://localhost:8300/#demo>) plays the DNTT system in the browser and works the same way. Its panel **On the wire** shows the real bytes of the exchange: readable from DNTT to `ss-mtc` and from `ss-moj` to DNRN, encrypted between the two Security Servers.
+## Adding Your Own Service
 
-The three screens follow one timeline, so the packet reaches DNRN on all of them at the same moment. The sender adds the header `X-DNTT-Sent-At` (the DNTT app, or nginx for the portal), which X-Road passes through unchanged, and the DNRN app uses it to know how long the request took to arrive.
+1. Build the API with the rules on the portal's [API specification](http://localhost:8300/#specification) page. It has an OpenAPI 3 template to start from. The [Service Development Guidelines](docs/service-development-guidelines.md) add SOAP services, consumer systems and testing.
+2. Add your app to [`compose.yaml`](compose.yaml) on the same network, like `serve-app`. The Security Servers reach it by its container name.
+3. On `ss-moj`, publish the service from its OpenAPI description and give the consumer access. The [Company Transport License](docs/transport-license.md) guide shows every step for a new institution.
 
-Each app lists its endpoints at `GET /api/v1/`. See [6. Run the Scenario](docs/configuration-guide.md#6-run-the-scenario).
+To add a service to the DNRN app itself, see [Adding a Service](services/dnrn-app/README.md#adding-a-service).
 
 ## Configuration
 
-For step-by-step instructions, see the [Configuration Guide](docs/configuration-guide.md).
-
-Use these values when following the X-Road configuration guides:
+Use these values when you configure the servers:
 
 | Setting | Value |
 | --- | --- |
@@ -124,29 +170,13 @@ Use these values when following the X-Road configuration guides:
 | TSA URL | `http://ca:8899` |
 | Security Server DNS names for authentication certificates | `ss-moj`, `ss-mtc` |
 
-The user interfaces are available at:
-
-| Component | Address | Credentials |
-| --- | --- | --- |
-| Demonstration portal and docs | <http://localhost:8300> | – |
-| DNTT application (consumer) | <http://localhost:8100> | – |
-| DNRN register landing page (provider) | <http://localhost:8200> | – |
-| SERVE and Tax Authority (simulations, providers) | <http://localhost:8400>, <http://localhost:8500> | – |
-| Central Server | <https://localhost:4000> | `xrd` / `secret` |
-| Security Server `ss-moj` | <https://localhost:1000> | `xrd` / `secret` |
-| Security Server `ss-mtc` | <https://localhost:2000> | `xrd` / `secret` |
-| Test CA | <http://localhost:8888/testca/> | – |
-
-> [!WARNING]
-> Do not use several user interfaces in the same browser at the same time, because their sessions conflict. Use separate browsers or private windows instead.
-
 ### Configuration Files
 
 `config/<server>/` contains the files copied to `/etc/xroad/conf.d` in each container:
 
 | File | Servers | Configures |
 | --- | --- | --- |
-| `local.ini` | `cs` | Automatic approval of authentication certificate registration, client registration and owner change requests. |
+| `local.ini` | Central Server (`config/cs`) | Automatic approval of authentication certificate registration, client registration and owner change requests. |
 | `local.ini` | `ss-moj`, `ss-mtc` | ACME challenge port and automatic activation of authentication and ACME signing certificates. |
 | `mail.yml` | `ss-moj`, `ss-mtc` | Mail server and member contacts for notifications and ACME. |
 | `acme.yml` | `ss-moj`, `ss-mtc` | ACME external account binding (EAB) credentials. |
@@ -241,6 +271,16 @@ scripts/send-request.sh -i -H 'X-Road-Client: TEST/GOV/4321/DNTT' \
   'http://ss-mtc:8080/r1/TEST/GOV/1234/DNRN/IdentityCard/v2/identity-cards/validity'
 ```
 
+Ask SERVE about a company. SERVE requires the header `X-Road-UserId`, the officer who asks:
+
+```bash
+scripts/send-request.sh -i -H 'X-Road-Client: TEST/GOV/4321/DNTT' \
+  -H 'X-Road-UserId: TL-officer-17' \
+  -H 'Content-Type: application/json' \
+  -d '{"tin": "1000011", "representative": {"fullName": "Maria Exemplo da Costa", "dateOfBirth": "1990-04-12"}}' \
+  'http://ss-mtc:8080/r1/TEST/GOV/3001/SERVE/business-registration/v1/business-registrations/verification'
+```
+
 Ask for a passport. `ss-moj` refuses it with `access_denied` until DNTT has access to `Passport`:
 
 ```bash
@@ -269,27 +309,19 @@ More requests, with their responses, are in [Example Requests](docs/example-requ
 * `helloService.xml`: calls `helloService`.
 * `listMethods.xml`: calls the X-Road metaservice `listMethods`, which lists the services of `TestService`.
 
-## Adding Your Own Services
-
-The **Certificates** page of the portal (<http://localhost:8300/#certificates>) lists every certificate the test CA has issued, which ones are in use, and which need action. The data comes from the `cert-monitor` service, see [services/cert-monitor](services/cert-monitor/README.md).
-
-For a real deployment (hardware, sizing, network, high availability and how more ministries join), see [Production Requirements](docs/production-requirements.md).
-
-For rules on designing REST and SOAP services and clients that work in an X-Road ecosystem (identifiers, versioning, errors, descriptions, logging, and a compatibility checklist), see the [Service Development Guidelines](docs/service-development-guidelines.md).
-
-Add your own services to a provider subsystem on `ss-moj` and use `ss-mtc` as the consumer. Before calling a service, check the connection type of the client subsystem, because a wrong connection type causes an error.
-
-To test your own information system, add it as a service in `docker compose` attached to `xroad-mtc-network`, like `dnrn-app` in [`compose.yaml`](compose.yaml). Security Servers can then reach it by its container name. To add a service to the DNRN app itself, see [Adding a Service](services/dnrn-app/README.md#adding-a-service).
-
 ## Volumes and Resetting
 
-Each container stores its state in named volumes (for example `cs-conf-data`, `ca-data`, `ss-moj-db-data`), defined in [`compose.yaml`](compose.yaml).
+The servers, the CA and the DNTT app store their state in named volumes (for example `cs-conf-data`, `ca-data`, `ss-moj-db-data`), defined in [`compose.yaml`](compose.yaml). You can recreate the containers without losing it.
 
-To remove the containers and all volumes, including the CA and its keys:
+To remove the containers and all volumes, including the CA, its keys and all X-Road configuration:
 
 ```bash
 docker compose down -v
 ```
+
+## Credits
+
+The environment is based on the NIIS project [x-road-7-workshop](https://github.com/nordic-institute/x-road-7-workshop) and the article [How to Set Up a Local Test Environment Using Docker Compose](https://nordic-institute.atlassian.net/wiki/spaces/XRDKB/pages/281739671/How+to+Set+Up+a+Local+Test+Environment+Using+Docker+Compose).
 
 ## License
 

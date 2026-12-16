@@ -1,6 +1,6 @@
 # Wire Tap (Demo Only)
 
-Shows the audience of the live demo what really travels on the network. Two copies run, `wire-mtc` beside `ss-mtc` and `wire-moj` beside `ss-moj`. The portal shows their captures in **Live demo → On the wire** (<http://localhost:8300/#demo>).
+Shows the audience of the live demo what really travels on the network. Two copies run, `wire-mtc` beside `ss-mtc` and `wire-moj` beside `ss-moj`. The portal shows their captures in **Live demo → On the wire** (<http://localhost:8300/#demo>), and the DNTT app on its [company transport license](http://localhost:8100/transport-license) page.
 
 | Place | Port | What it captures |
 | --- | --- | --- |

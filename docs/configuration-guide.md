@@ -1,27 +1,27 @@
 # Configuration Guide
 
-This guide takes you through configuring the workshop environment step by step: the Central Server, the Security Servers `ss-moj` and `ss-mtc`, the DNRN app as the service provider on `ss-moj`, and the DNTT app as the service consumer on `ss-mtc`. When you finish, the environment matches the setup described in the [README](../README.md#members-and-subsystems).
+This guide takes you through configuring the environment step by step: the Central Server, the Security Servers `ss-moj` and `ss-mtc`, the DNRN app as the service provider on `ss-moj`, and the DNTT app as the service consumer on `ss-mtc`. When you finish, the driver's license scenario works. To add SERVE and the Tax Authority, continue with [Company Transport License](transport-license.md).
 
 The steps follow the NIIS Knowledge Base article [How to Configure Central Server (version >= 7.3.0)](https://nordic-institute.atlassian.net/wiki/spaces/XRDKB/pages/215875585/How+to+Configure+Central+Server+version+7.3.0). In this environment, certificates are issued with ACME and management requests are approved automatically, so some steps differ from the article.
 
 ## Before You Begin
 
-1. Clone the workshop repository:
+1. Clone the repository:
 
    ```bash
-   git clone https://github.com/nordic-institute/x-road-7-workshop.git
+   git clone https://github.com/gokugohan/-x-road-lab.git x-road-lab
    ```
 
-2. Navigate to the workshop directory:
+2. Go to its directory:
 
    ```bash
-   cd x-road-7-workshop
+   cd x-road-lab
    ```
    
 3. Download the required container images from the repository root:
 
    ```bash
-   docker compose pull
+   docker compose pull --ignore-buildable
    ```
 
 4. Start the environment:
@@ -463,7 +463,7 @@ scripts/send-request.sh -i -H 'X-Road-Client: TEST/GOV/4321/DNTT' \
 
 The response is `HTTP/1.1 200 OK` with a JSON body such as `"valid": true, "status": "VALID"`, and the headers `x-road-id` and `x-road-request-hash`. The request also appears on the **Live** page of the DNRN app.
 
-Both apps list their API endpoints on their **API** page and as JSON at `GET /api/v1/`: <http://localhost:8100/api/v1/> and <http://localhost:8200/api/v1/>. The **API** page also shows the source code of the app, as it runs in the container.
+Both apps list their API endpoints on a page (**API**, **API specification**) and as JSON at `GET /api/v1/`: <http://localhost:8100/api/v1/> and <http://localhost:8200/api/v1/>. The DNTT **API** page also shows the app's source code, as it runs in the container.
 
 To validate a document through the DNTT app's own API:
 
