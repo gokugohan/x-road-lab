@@ -7,7 +7,8 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%239b1c1f'/%3E%3Cpath d='M9 9l14 14M23 9L9 23' stroke='white' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="assets/style.css">
 </head>
-<body>
+<body class="docs-page">
+  <a class="skip-link" href="#doc">Skip to the document</a>
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="index.html#overview">Government Data Exchange</a>
@@ -17,16 +18,23 @@
         <a href="index.html#demo">Live demo</a>
         <a href="index.html#environment">Environment</a>
         <a href="index.html#certificates">Certificates</a>
-        <a href="index.html#materials" class="active">Documents</a>
+        <a href="docs.html" class="active" aria-current="page">Documents</a>
       </nav>
       <span class="env-badge" title="Test environment with fictional data">Test environment</span>
     </div>
+    <div class="read-progress" id="read-progress" aria-hidden="true"></div>
   </header>
 
+  <div class="docs-hero on-dark" id="hero"></div>
+
   <div class="docs-layout">
-    <aside class="docs-nav">
-      <input class="docs-search" id="search" type="search" placeholder="Highlight in page…" aria-label="Highlight text in this document">
-      <h4>Documents</h4>
+    <aside class="docs-nav" aria-label="Documents">
+      <div class="docs-search-box">
+        <input class="docs-search" id="search" type="search" placeholder="Find in this document  ( / )" aria-label="Find text in this document">
+        <span class="search-count" id="search-count" aria-live="polite"></span>
+      </div>
+      <details class="docs-menu" id="docs-menu" open>
+        <summary>All documents and links</summary>
       <ul id="doc-list"></ul>
       <h4>Online</h4>
       <ul>
@@ -34,15 +42,34 @@
         <li><a href="https://nordic-institute.atlassian.net/wiki/spaces/XRDKB" target="_blank" rel="noopener">Knowledge Base ↗</a></li>
         <li><a href="https://github.com/nordic-institute/X-Road" target="_blank" rel="noopener">X-Road on GitHub ↗</a></li>
       </ul>
+      </details>
     </aside>
 
-    <article class="doc" id="doc"><div class="loading">Loading…</div></article>
+    <article class="doc" id="doc" tabindex="-1"><div class="loading">Loading…</div></article>
 
-    <aside class="docs-toc">
+    <aside class="docs-toc" aria-label="On this page">
       <h4>On this page</h4>
       <ul id="toc"></ul>
     </aside>
   </div>
+
+  <footer>
+    <div class="footer-inner">
+      <span>X-Road interoperability pilot, instance TEST. Built on <a href="https://x-road.global/" target="_blank" rel="noopener">X-Road</a> 7.8.</span>
+      <span>The documents are the Markdown files of the repository.</span>
+    </div>
+  </footer>
+
+  <button type="button" class="to-top" id="to-top" hidden aria-label="Back to the top">↑</button>
+
+  <dialog class="lightbox" id="lightbox" aria-label="Diagram">
+    <div class="lightbox-bar">
+      <span class="lightbox-caption"></span>
+      <a class="btn sm lightbox-open" href="#" target="_blank" rel="noopener">Open in a new tab</a>
+      <button type="button" class="btn sm lightbox-close">Close</button>
+    </div>
+    <img alt="">
+  </dialog>
 
   <div class="toast" id="toast"></div>
   <script src="vendor/marked.min.js"></script>
