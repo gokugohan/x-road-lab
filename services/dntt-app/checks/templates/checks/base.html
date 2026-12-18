@@ -16,11 +16,11 @@
       </div>
     </div>
     <nav class="nav" aria-label="Main">
-      <a href="{% url 'validate' %}" class="{% if nav == 'validate' %}active{% endif %}">Validate a document</a>
       <a href="{% url 'license' %}" class="{% if nav == 'license' %}active{% endif %}">Company transport license</a>
-      <a href="{% url 'history' %}" class="{% if nav == 'history' %}active{% endif %}">History</a>
+      <a href="{% url 'security-server-log' %}" class="{% if nav == 'security-server-log' %}active{% endif %}">Security Server log</a>
       <a href="{% url 'api' %}" class="{% if nav == 'api' %}active{% endif %}">API</a>
-      <a href="{{ dnrn_url }}" target="_blank" rel="noopener">DNRN app</a>
+      <a href="{{ portal_url }}/#demo" target="_blank" rel="noopener">Validate a document &#8599;</a>
+      <a href="{{ dnrn_url }}" target="_blank" rel="noopener">DNRN app &#8599;</a>
     </nav>
   </header>
   <div class="main">

@@ -7,7 +7,8 @@
 //   :8081  Landing page for people: the services DNRN offers, their test
 //          data and the X-Road requests the API received. Published on the
 //          host at http://localhost:8200, with a live view of incoming
-//          requests (GET /ui/events). It never answers document queries.
+//          requests (GET /ui/events) and the log of ss-moj. It never
+//          answers document queries.
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -15,6 +16,7 @@ const express = require('express');
 const YAML = require('yaml');
 const services = require('./services');
 const { problem } = require('./lib/documents');
+const opmon = require('./lib/opmon');
 
 const API_PORT = Number(process.env.API_PORT || 8080);
 const UI_PORT = Number(process.env.UI_PORT || 8081);
@@ -206,6 +208,13 @@ ui.get('/ui/overview', (req, res) => {
   });
 });
 ui.get('/ui/requests', (req, res) => res.json({ requests: RECENT }));
+// Security Server log: the records of ss-moj, read through X-Road (lib/opmon.js).
+ui.get('/ui/security-server-log', async (req, res) => {
+  const n = Number(req.query.minutes);
+  const minutes = Number.isInteger(n) && n > 0 ? Math.min(n, 24 * 60) : opmon.DEFAULT_MINUTES;
+  const data = await opmon.recent(minutes);
+  res.status(data.error ? 502 : 200).json(data);
+});
 // Live feed of incoming requests for the landing page.
 ui.get('/ui/events', (req, res) => {
   res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });

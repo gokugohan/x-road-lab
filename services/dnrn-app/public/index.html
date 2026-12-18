@@ -19,6 +19,7 @@
       <a href="#live">Live</a>
       <a href="#api">API specification</a>
       <a href="#test-data">Test data</a>
+      <a href="#log">Security Server log</a>
     </nav>
   </header>
 
@@ -54,7 +55,7 @@
                   <div class="packet" id="packet"></div>
                 </div>
               </div>
-              <div class="caption" id="caption">Waiting for requests. Send one from the DNTT app.</div>
+              <div class="caption" id="caption">Waiting for requests. Send one from the portal's live demo or the DNTT app.</div>
             </div>
             <div class="flow-side" id="detail"><p class="muted" style="margin:0">Each request shows here as it is received, processed and returned.</p></div>
           </div>
@@ -85,12 +86,16 @@
           </div>
         </section>
       </div>
+
+      <!-- Security Server log, filled by sslog.js -->
+      <div class="view" id="view-log" hidden></div>
     </main>
   </div>
 </div>
 <script src="assets/snippets.js"></script>
 <script src="assets/openapi.js"></script>
 <script src="assets/spec-page.js"></script>
+<script src="assets/sslog.js"></script>
 <script src="assets/app.js"></script>
 </body>
 </html>

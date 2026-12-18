@@ -105,7 +105,8 @@ services:
     # provider. Offers IdentityCard, Passport and CriminalRecord. The REST
     # API (port 8080) is reached by ss-moj at http://dnrn-app:8080 and is not
     # published on the host; only the landing page (port 8081) is, at
-    # http://localhost:8200. Source in services/dnrn-app.
+    # http://localhost:8200: live requests, API specification, test data and
+    # the log of ss-moj, read through X-Road. Source in services/dnrn-app.
     build: ./services/dnrn-app
     image: xroad-workshop/dnrn-app:1.0
     container_name: dnrn-app
@@ -118,27 +119,22 @@ services:
 
   serve-app:
     # SERVE (business registration), simulated with fictional data. Offers
-    # business-registration to X-Road at http://serve-app:8080/api. Page:
-    # http://localhost:8400. Source in services/registry-app.
+    # business-registration to X-Road at http://serve-app:8080/api. No page of
+    # its own: its answers show in the DNTT app. Source in services/registry-app.
     build: &registry-build
       context: ./services/registry-app
-      additional_contexts:
-        dnrn: ./services/dnrn-app
     image: xroad-workshop/registry-app:1.0
     container_name: serve-app
     restart: unless-stopped
     read_only: true
     environment:
       INSTITUTION: serve
-    ports:
-      - "127.0.0.1:8400:8081"
     networks:
       - xroad-network
 
   tax-app:
     # Tax Authority (Ministry of Finance), simulated with fictional data.
     # Offers tax-clearance at http://tax-app:8080/api. Same image as serve-app.
-    # Page: http://localhost:8500.
     build: *registry-build
     image: xroad-workshop/registry-app:1.0
     container_name: tax-app
@@ -146,16 +142,15 @@ services:
     read_only: true
     environment:
       INSTITUTION: tax
-    ports:
-      - "127.0.0.1:8500:8081"
     networks:
       - xroad-network
 
   dntt-app:
     # DNTT information system (Django REST framework), the service consumer.
-    # Validates identity cards with DNRN through its Security Server ss-mtc.
-    # Landing page and REST API at http://localhost:8100. Source in
-    # services/dntt-app.
+    # Company transport license (SERVE, Tax Authority, DNRN) through its
+    # Security Server ss-mtc, the log of ss-mtc and the REST API, at
+    # http://localhost:8100. Documents are validated in the portal's live
+    # demo. Source in services/dntt-app.
     build: ./services/dntt-app
     image: xroad-workshop/dntt-app:1.0
     container_name: dntt-app
@@ -167,6 +162,7 @@ services:
       XROAD_CLIENT: TEST/GOV/4321/DNTT
       XROAD_PROVIDER: TEST/GOV/1234/DNRN
       DNRN_LANDING_URL: http://localhost:8200
+      PORTAL_URL: http://localhost:8300
       DNRN_DEBUG_URL: http://dnrn-app:8080/debug/requests
     volumes:
       - dntt-data-volume:/data

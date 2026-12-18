@@ -417,19 +417,17 @@ DNTT needs only the identity card service, so it gets access to `IdentityCard` a
 
 ## 6. Run the Scenario
 
-### 6.1 Validate a Document in the DNTT App
+### 6.1 Validate a Document in the Portal
 
 1. Open the DNRN app at <http://localhost:8200> in one window. Its **Live** page waits for requests.
-2. Open the DNTT app at <http://localhost:8100> in a second window, side by side.
-3. In the DNTT app, choose **Identity card**, enter the card number, full name and date of birth of the applicant (or press one of the test data buttons) and press **Validate**. Try **Valid** and then **Wrong person**: the same card number, presented by somebody else.
+2. Open the portal's live demo at <http://localhost:8300/#demo> in a second window, side by side. The page plays the DNTT system and sends a real request through `ss-mtc`.
+3. Choose **Identity card**, enter the card number, full name and date of birth of the applicant (or press one of the test data buttons) and press **Validate**. Try **Valid** and then **Wrong person**: the same card number, presented by somebody else.
 
-The DNTT app shows the message travel in nine steps from the DNTT app through `ss-mtc` and `ss-moj` to the DNRN app and back, then DNRN's answer. The step list below it is filled with the times that `ss-mtc`, `ss-moj` and DNRN recorded for the same X-Road message ID: this is the proof that the request went through both Security Servers. The Security Server records are read through X-Road with the metaservice `getSecurityServerOperationalData` and arrive a few seconds after the exchange.
+The portal shows the message travel from DNTT through `ss-mtc` and `ss-moj` to the DNRN register and back, then DNRN's answer. **Messages step by step** shows the exact request and response at each hop, **Server logs** what `ss-mtc`, `ss-moj` and DNRN recorded for the same X-Road message ID: this is the proof that the request went through both Security Servers. The Security Server records are read through X-Road with the metaservice `getSecurityServerOperationalData` and arrive a few seconds after the exchange. Open **On the wire** to show the encrypted data: the request is readable from DNTT to `ss-mtc` and from `ss-moj` to DNRN, but between the Security Servers it is only unreadable bytes, the same at both ends.
 
-Click a step to see the data at that point: the HTTP request DNTT sent, the operational records of `ss-mtc` and `ss-moj`, the request DNRN received with the headers `ss-moj` added, the rules DNRN applied, and the response.
+At the same time, the **Live** page of the DNRN app shows the request as it is received from `ss-moj`, checked against the register rule by rule, and returned. Both pages follow the same timeline, so the packet reaches DNRN on both screens at the same moment. The real exchange takes a few hundred milliseconds; the animation slows it down to about nine seconds.
 
-At the same time, the **Live** page of the DNRN app shows the request as it is received from `ss-moj`, checked against the register rule by rule, and returned. Both apps follow the same timeline, so the packet reaches DNRN on both screens at the same moment. The real exchange takes a few hundred milliseconds; the animation slows it down to about nine seconds.
-
-The workshop portal has the same demonstration: on <http://localhost:8300/#demo> the browser plays the DNTT system and sends the request through `ss-mtc`. It offers the same three documents, and the DNRN **Live** page follows it in the same way. Open **On the wire** there to show the encrypted data: the request is readable from DNTT to `ss-mtc` and from `ss-moj` to DNRN, but between the Security Servers it is only unreadable bytes, the same at both ends.
+Each app also shows the log of its own Security Server: **Security Server log** in the DNTT app (<http://localhost:8100/security-server-log>, records of `ss-mtc`) and in the DNRN app (<http://localhost:8200/#log>, records of `ss-moj`). See [6.4](#64-see-each-security-servers-log).
 
 The **Passport** and **Criminal record certificate** choices call the services `Passport` and `CriminalRecord`. DNTT has no access to them (5.2), so `ss-moj` refuses the request at step 4 with `access_denied` and the request never reaches DNRN. See [6.3](#63-see-access-control-per-service).
 
@@ -465,7 +463,7 @@ The response is `HTTP/1.1 200 OK` with a JSON body such as `"valid": true, "stat
 
 Both apps list their API endpoints on a page (**API**, **API specification**) and as JSON at `GET /api/v1/`: <http://localhost:8100/api/v1/> and <http://localhost:8200/api/v1/>. The DNTT **API** page also shows the app's source code, as it runs in the container.
 
-To validate a document through the DNTT app's own API:
+To validate a document through the DNTT app's own API (it stores the result):
 
 ```bash
 curl -X POST http://localhost:8100/api/v1/document-checks/      -H 'Content-Type: application/json'      -d '{"documentType": "PASSPORT", "documentNumber": "P1000017", "fullName": "Maria Exemplo da Costa", "dateOfBirth": "1990-04-12"}'
@@ -486,7 +484,25 @@ scripts/send-request.sh -i -H 'X-Road-Client: TEST/GOV/4321/DNTT' \
 
 To grant access, add `Passport` and `CriminalRecord` for `DNTT` on the **Service clients** tab as in [5.2](#52-grant-dntt-access-to-identitycard) and validate again. The test numbers of each service are on the **Test data** page of the DNRN app.
 
-### 6.4 Troubleshooting
+### 6.4 See Each Security Server's Log
+
+Each information system can read the operational records of its own Security Server, through X-Road itself, with the metaservice `getSecurityServerOperationalData`. X-Road returns only the exchanges that the asking subsystem took part in, so DNTT never sees DNRN's other clients.
+
+| App | Page | Records of | Asked as |
+| --- | --- | --- | --- |
+| DNTT | **Security Server log**, <http://localhost:8100/security-server-log> | `ss-mtc` | `TEST/GOV/4321/DNTT` |
+| DNRN | **Security Server log**, <http://localhost:8200/#log> | `ss-moj` | `TEST/GOV/1234/DNRN` |
+
+Each page lists the last hour, newest first, and refreshes every 10 seconds: time, direction (**Sent** by a consumer, **Received** for a provider), client, service and method, user (X-Road-UserId), result, duration and X-Road message ID. Click a row to see the whole record. A record appears a few seconds after the exchange. The same message ID is in both logs: DNTT's **Sent** record and DNRN's **Received** record of one exchange.
+
+DNTT already connects to `ss-mtc` over HTTP ([5.1](#51-add-the-dntt-subsystem)). For DNRN, `ss-moj` must accept HTTP from the DNRN subsystem too:
+
+1. In the `ss-moj` user interface (<https://localhost:1000>), open **Clients**, then the subsystem `DNRN`, then **Internal servers**.
+2. Set **Connection type** to **HTTP**.
+
+Until then the DNRN page says `Client (SUBSYSTEM:TEST/GOV/1234/DNRN) specifies HTTPS but did not supply TLS certificate`. The connection type only concerns requests that DNRN sends to `ss-moj`; `ss-moj` still calls the DNRN services at `http://dnrn-app:8080/api`.
+
+### 6.5 Troubleshooting
 
 If a request fails, the error type tells you where it stopped. The DNTT app shows the error and the fix.
 

@@ -8,12 +8,12 @@ from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action, api_view
 from rest_framework.response import Response
 
+from . import sslog
 from . import trace as trace_mod
 from . import wire as wire_mod
-from .dnrn_services import DEFAULT_TYPE, DNRN_SERVICES
+from .dnrn_services import DNRN_SERVICES
 from .endpoints import ENDPOINTS
-from .forms import DocumentForm, LicenseForm
-from .hints import fix_for
+from .forms import LicenseForm
 from .licensing import SAMPLES, check_license
 from .models import DocumentCheck, LicenseCheck
 from .serializers import DocumentCheckRequestSerializer, DocumentCheckSerializer, LicenseCheckSerializer
@@ -29,6 +29,7 @@ SOURCES = [
     ("serializers.py", "Request and response JSON of the API"),
     ("dnrn_services.py", "The DNRN services DNTT calls: service codes and paths"),
     ("trace.py", "Reads the records of ss-mtc, ss-moj and DNRN"),
+    ("sslog.py", "Security Server log: the records of ss-mtc"),
     ("urls.py", "URL routes"),
 ]
 
@@ -37,54 +38,6 @@ def _sources():
     return [{"file": f"checks/{name}", "summary": summary,
              "lines": (APP_DIR / name).read_text(encoding="utf-8").splitlines()}
             for name, summary in SOURCES]
-
-
-def _documents():
-    """Document types for the page: labels, test numbers and X-Road service."""
-    return {key: {**doc, "service": service_id(key)} for key, doc in DNRN_SERVICES.items()}
-
-
-@require_http_methods(["GET", "POST"])
-def validate(request):
-    """Validate page: the form and the result of the last check."""
-    if request.method == "POST":
-        form = DocumentForm(request.POST)
-        if form.is_valid():
-            data = form.cleaned_data
-            check = validate_document(data["document_type"], data["document_number"],
-                                      data["full_name"], data["birth_date"])
-            # Post/redirect/get, so a page reload does not send the request again.
-            return redirect(f"{reverse('validate')}?check={check.pk}")
-    else:
-        form = DocumentForm()
-
-    check = None
-    if request.GET.get("check", "").isdigit():
-        check = get_object_or_404(DocumentCheck, pk=int(request.GET["check"]))
-
-    if form.is_bound:
-        doc_type = form.data.get("document_type") if form.data.get("document_type") in DNRN_SERVICES else DEFAULT_TYPE
-        number = form.data.get("document_number", "")
-        full_name, birth_date = form.data.get("full_name", ""), form.data.get("birth_date", "")
-    elif check:
-        doc_type, number = check.document_type, check.document_number
-        full_name, birth_date = check.full_name, check.birth_date.isoformat() if check.birth_date else ""
-    else:
-        doc_type = request.GET.get("type") if request.GET.get("type") in DNRN_SERVICES else DEFAULT_TYPE
-        number = full_name = birth_date = ""
-
-    return render(request, "checks/validate.html", {
-        "form": form,
-        "check": check,
-        "check_data": DocumentCheckSerializer(check).data if check else None,
-        "fix": fix_for(check) if check else None,
-        "documents": _documents(),
-        "doc_type": doc_type,
-        "doc": DNRN_SERVICES[doc_type],
-        "number": number,
-        "full_name": full_name,
-        "birth_date": birth_date,
-    })
 
 
 @require_http_methods(["GET", "POST"])
@@ -111,8 +64,18 @@ def license_page(request):
     })
 
 
-def history(request):
-    return render(request, "checks/history.html", {"history": DocumentCheck.objects.all()[:50]})
+def security_server_log(request):
+    """The operational records of ss-mtc, read through X-Road (sslog.js)."""
+    return render(request, "checks/security_server_log.html")
+
+
+@api_view(["GET"])
+def security_server_log_api(request):
+    """Recent records of DNTT's Security Server, newest first."""
+    minutes = request.GET.get("minutes", "")
+    minutes = min(int(minutes), 24 * 60) if minutes.isdigit() and int(minutes) > 0 else sslog.DEFAULT_MINUTES
+    data = sslog.recent(minutes)
+    return Response(data, status=status.HTTP_502_BAD_GATEWAY if data.get("error") else status.HTTP_200_OK)
 
 
 def api_page(request):

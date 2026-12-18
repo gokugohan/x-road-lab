@@ -80,10 +80,8 @@ The script starts the containers, waits for the servers (about 6 minutes), empti
 | Page | Address | Login |
 | --- | --- | --- |
 | **Portal**: overview, API specification, live demo, certificates, documents | <http://localhost:8300> | – |
-| **DNTT app**: validate a document, company transport license, history | <http://localhost:8100> | – |
-| **DNRN app**: live requests, API specification, test data | <http://localhost:8200> | – |
-| **SERVE app**: API specification, requests, test data | <http://localhost:8400> | – |
-| **Tax Authority app**: API specification, requests, test data | <http://localhost:8500> | – |
+| **DNTT app**: company transport license, Security Server log (`ss-mtc`), API | <http://localhost:8100> | – |
+| **DNRN app**: live requests, API specification, test data, Security Server log (`ss-moj`) | <http://localhost:8200> | – |
 | Central Server | <https://localhost:4000> | `xrd` / `secret` |
 | Security Server `ss-moj` | <https://localhost:1000> | `xrd` / `secret` |
 | Security Server `ss-mtc` | <https://localhost:2000> | `xrd` / `secret` |

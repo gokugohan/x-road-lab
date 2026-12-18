@@ -114,10 +114,10 @@ WIRE_MTC_URL = os.environ.get("WIRE_MTC_URL", "http://ss-mtc:9100")
 WIRE_MOJ_URL = os.environ.get("WIRE_MOJ_URL", "http://ss-moj:9100")
 TAX_DEBUG_URL = os.environ.get("TAX_DEBUG_URL", "http://tax-app:8080/debug/requests")
 
-# Link in the sidebar to the DNRN register's landing page (opened by the browser).
+# Links in the sidebar, opened by the browser: the DNRN app and the portal,
+# where documents are validated in the live demo.
 DNRN_LANDING_URL = os.environ.get("DNRN_LANDING_URL", "http://localhost:8200")
-SERVE_LANDING_URL = os.environ.get("SERVE_LANDING_URL", "http://localhost:8400")
-TAX_LANDING_URL = os.environ.get("TAX_LANDING_URL", "http://localhost:8500")
+PORTAL_URL = os.environ.get("PORTAL_URL", "http://localhost:8300")
 
 LOGGING = {
     "version": 1,

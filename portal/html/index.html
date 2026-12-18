@@ -43,8 +43,8 @@
         <li><a href="http://localhost:8888/testca/" target="_blank" rel="noopener">Certificate authority</a><span class="status checking" data-app-status="ca">checking</span></li>
         <li><a href="http://localhost:8100" target="_blank" rel="noopener">DNTT</a><span class="status checking" data-app-status="dntt-app">checking</span></li>
         <li><a href="http://localhost:8200" target="_blank" rel="noopener">DNRN</a><span class="status checking" data-app-status="dnrn-app">checking</span></li>
-        <li><a href="http://localhost:8400" target="_blank" rel="noopener">SERVE</a><span class="status checking" data-app-status="serve-app">checking</span></li>
-        <li><a href="http://localhost:8500" target="_blank" rel="noopener">Tax Authority</a><span class="status checking" data-app-status="tax-app">checking</span></li>
+        <li><span>SERVE</span><span class="status checking" data-app-status="serve-app">checking</span></li>
+        <li><span>Tax Authority</span><span class="status checking" data-app-status="tax-app">checking</span></li>
         <li class="total"><a href="#environment">Online</a><span id="kpi-online">–</span></li>
         <li><span>X-Road path, DNTT to DNRN</span><span id="kpi-live"><span class="status checking">checking</span></span></li>
       </ul>
@@ -67,7 +67,7 @@
           <dl>
             <div><dt>Subsystem</dt><dd><code>TEST:GOV:4321:DNTT</code></dd></div>
             <div><dt>Security Server</dt><dd><code>ss-mtc</code></dd></div>
-            <div><dt>Application</dt><dd><a href="http://localhost:8100" target="_blank" rel="noopener">DNTT app</a></dd></div>
+            <div><dt>Application</dt><dd><a href="http://localhost:8100" target="_blank" rel="noopener">DNTT app</a>, <a href="http://localhost:8100/security-server-log" target="_blank" rel="noopener">Security Server log</a></dd></div>
           </dl>
         </div>
         <div>
@@ -76,7 +76,7 @@
           <dl>
             <div><dt>Subsystem</dt><dd><code>TEST:GOV:1234:DNRN</code></dd></div>
             <div><dt>Security Server</dt><dd><code>ss-moj</code></dd></div>
-            <div><dt>Application</dt><dd><a href="http://localhost:8200" target="_blank" rel="noopener">DNRN app</a>, <a href="http://localhost:8200/#api" target="_blank" rel="noopener">API specification</a></dd></div>
+            <div><dt>Application</dt><dd><a href="http://localhost:8200" target="_blank" rel="noopener">DNRN app</a>, <a href="http://localhost:8200/#api" target="_blank" rel="noopener">API specification</a>, <a href="http://localhost:8200/#log" target="_blank" rel="noopener">Security Server log</a></dd></div>
           </dl>
         </div>
         <p class="between">Between the two ministries, X-Road keeps each message <mark>signed, encrypted, logged and access-controlled</mark>.</p>
@@ -93,8 +93,8 @@
         </div>
       </div>
       <ul class="questions">
-        <li><a href="http://localhost:8400" target="_blank" rel="noopener">SERVE</a><span>Is the company active?</span><span class="status checking" data-app-status="serve-app">checking</span></li>
-        <li><a href="http://localhost:8500" target="_blank" rel="noopener">Tax Authority</a><span>Are there tax debts?</span><span class="status checking" data-app-status="tax-app">checking</span></li>
+        <li><a href="repo/services/registry-app/openapi/business-registration.yaml" target="_blank" rel="noopener">SERVE</a><span>Is the company active?</span><span class="status checking" data-app-status="serve-app">checking</span></li>
+        <li><a href="repo/services/registry-app/openapi/tax-clearance.yaml" target="_blank" rel="noopener">Tax Authority</a><span>Are there tax debts?</span><span class="status checking" data-app-status="tax-app">checking</span></li>
         <li><a href="http://localhost:8200" target="_blank" rel="noopener">DNRN</a><span>Is the identity card valid?</span><span class="status checking" data-app-status="dnrn-app">checking</span></li>
       </ul>
     </section>

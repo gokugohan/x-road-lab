@@ -109,7 +109,6 @@ class DocumentCheckTests(TestCase):
         data = self.client.post(API, {"documentType": "PASSPORT", "documentNumber": "P1000017", **PERSON},
                                 content_type="application/json").json()
         self.assertEqual((data["outcome"], data["valid"], data["outcomeLabel"]), ("HOLDER_MISMATCH", False, "Wrong person"))
-        self.assertContains(self.client.get(f"/?check={data['id']}"), "Not this person")
 
     @mock.patch("checks.xroad.requests.post")
     def test_the_applicant_is_required(self, post):
@@ -118,22 +117,14 @@ class DocumentCheckTests(TestCase):
                        {"fullName": "Ana", "dateOfBirth": "2999-01-01"}, {"fullName": "Ana", "dateOfBirth": "1978-02-31"}):
             resp = self.client.post(API, {**doc, **person}, content_type="application/json")
             self.assertEqual(resp.status_code, 400, person)
-        self.assertEqual(self.client.post("/", {"document_type": "PASSPORT", "document_number": "P1000017"}).status_code, 200)
         post.assert_not_called()
 
     def test_checks_made_before_the_applicant_was_sent_still_open(self):
         old = DocumentCheck.objects.create(document_type="PASSPORT", document_number="P1000017", outcome="VALID", valid=True)
-        self.assertEqual(self.client.get(f"/?check={old.pk}").status_code, 200)
         self.assertIsNone(self.client.get(f"{API}{old.pk}/").json()["xroad"]["requestBody"])
 
-    @mock.patch("checks.xroad.requests.post")
-    def test_form_post_redirects_to_result(self, post):
-        post.return_value = fake_response(200, {"valid": False, "status": "EXPIRED", "expiryDate": "2025-03-31"})
-        resp = self.client.post("/", {"document_type": "IDENTITY_CARD", "document_number": "1004567895",
-                                      "full_name": "Ana Exemplo Pereira", "birth_date": "1978-01-22"})
-        self.assertEqual(resp.status_code, 302)
-        page = self.client.get(resp["Location"])
-        self.assertContains(page, "Identity card is not valid")
+    def test_home_opens_the_license_page(self):
+        self.assertRedirects(self.client.get("/"), "/transport-license")
 
     def test_fix_hint_matches_both_error_code_styles(self):
         for code in ("server.serverproxy.unknown_service", "Server.ServerProxy.UnknownService"):
@@ -149,7 +140,7 @@ class DocumentCheckTests(TestCase):
         self.assertIn("dnrn-app:8080", fix_for(check))
 
     def test_pages_render(self):
-        for url in ("/", "/?type=PASSPORT", "/transport-license", "/history", "/api"):
+        for url in ("/transport-license", "/security-server-log", "/api"):
             self.assertEqual(self.client.get(url).status_code, 200, url)
 
     def test_api_page_shows_the_code(self):
@@ -272,3 +263,34 @@ class LicenseTests(TestCase):
             self.assertIn("10 minutes", self.client.get(f"{self.URL}{check['id']}/wire/").json()["tax"]["error"])
         with mock.patch("checks.wire.requests.get", side_effect=requests.ConnectionError()):
             self.assertIn("not available", self.client.get(f"{self.URL}{check['id']}/wire/").json()["tax"]["error"])
+
+
+OPMON = [
+    {"messageId": "old", "securityServerType": "Client", "serviceCode": "IdentityCard", "requestInTs": 1000, "faultCode": None},
+    {"messageId": "new", "securityServerType": "Client", "serviceCode": "tax-clearance", "requestInTs": 3000},
+    {"messageId": "self", "securityServerType": "Client", "serviceCode": "getSecurityServerOperationalData", "requestInTs": 2000},
+]
+
+
+@override_settings(XROAD=XROAD)
+class SecurityServerLogTests(TestCase):
+    URL = "/api/v1/security-server-log/"
+
+    @mock.patch("checks.sslog.operational_records", return_value=OPMON)
+    def test_newest_first_without_its_own_queries(self, records):
+        data = self.client.get(self.URL).json()
+        self.assertEqual([r["messageId"] for r in data["records"]], ["new", "old"])
+        self.assertNotIn("faultCode", data["records"][1])
+        self.assertEqual((data["server"], data["client"], data["minutes"]), ("ss-mtc", "TEST/GOV/4321/DNTT", 60))
+        self.assertEqual(records.call_args.args[0], "ss-mtc")
+
+    @mock.patch("checks.sslog.operational_records", return_value=[])
+    def test_period_is_limited_to_a_day(self, records):
+        self.assertEqual(self.client.get(self.URL + "?minutes=99999").json()["minutes"], 1440)
+        self.assertEqual(self.client.get(self.URL + "?minutes=abc").json()["minutes"], 60)
+
+    @mock.patch("checks.sslog.operational_records", side_effect=RuntimeError("Client specifies HTTPS"))
+    def test_error_is_reported(self, records):
+        resp = self.client.get(self.URL)
+        self.assertEqual(resp.status_code, 502)
+        self.assertIn("Client specifies HTTPS", resp.json()["error"])

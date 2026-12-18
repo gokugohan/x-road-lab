@@ -3,25 +3,21 @@
 // with INSTITUTION=serve or INSTITUTION=tax. Fictional data, no connection to
 // the real institutions.
 //
-//   :8080  REST API for X-Road. Only the Security Server calls it.
-//   :8081  Page for people: requests received, API specification, test data.
+//   :8080  REST API for X-Road. Only the Security Server calls it. There is
+//          no page of its own: DNTT's license page shows what it answered.
 
 const fs = require('node:fs');
 const path = require('node:path');
 const express = require('express');
-const YAML = require('yaml');
 const { problem, checkRequest } = require('./lib');
 
 const institution = require('./institutions/' + ({ serve: 'serve', tax: 'tax' }[process.env.INSTITUTION || 'serve']));
 const { service } = institution;
 
-const API_BASE = process.env.API_BASE_URL || `http://${institution.host}:8080`;
-const XROAD_BASE = `${process.env.XROAD_CONSUMER_SERVER || 'http://localhost:2080'}/r1/${institution.subsystem}`;
-const XROAD_CLIENT = process.env.XROAD_DEMO_CLIENT || 'TEST/GOV/4321/DNTT';
 const ROOT = path.join(__dirname, '..');
 const openapi = fs.readFileSync(path.join(ROOT, 'openapi', service.openapi), 'utf8');
 
-// The last requests, for the page. The person is masked.
+// The last requests, for DNTT's trace (GET /debug/requests). The person is masked.
 const recent = [];
 const KEPT_HEADERS = ['host', 'user-agent', 'accept', 'content-type', 'content-length'];
 
@@ -76,52 +72,8 @@ function createApi() {
   return api;
 }
 
-function endpointIndex() {
-  return {
-    app: `${institution.name} (simulation)`,
-    provider: institution.subsystem.replaceAll('/', ':'),
-    baseUrl: `${API_BASE}/api`,
-    access: 'Only through X-Road. Call the X-Road URL with the header X-Road-Client.',
-    xroadBaseUrl: `${XROAD_BASE}/{serviceCode}`,
-    xroadClientHeader: `X-Road-Client: ${XROAD_CLIENT}`,
-    endpoints: [{
-      serviceCode: service.code,
-      method: 'POST',
-      path: '/api' + service.path,
-      summary: service.summary,
-      xroadUrl: `${XROAD_BASE}/${service.code}${service.path}`,
-      exampleBody: service.samples[0].request,
-      openapi: `${API_BASE}/openapi/${service.openapi}`,
-      openapiFile: service.openapi,
-      getOpenApiUrl: `${XROAD_BASE}/getOpenAPI?serviceCode=${service.code}`,
-    }],
-  };
-}
-
-function createUi() {
-  const ui = express();
-  ui.disable('x-powered-by');
-  ui.set('json spaces', 2);
-  ui.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
-  ui.use(express.static(path.join(ROOT, 'public')));
-  ui.use('/assets', express.static(path.join(ROOT, 'shared'))); // from the DNRN app, see Dockerfile
-  ui.get('/api/v1', (req, res) => res.json(endpointIndex()));
-  ui.get('/ui/institution', (req, res) => res.json({
-    mark: institution.mark, name: institution.name, fullName: institution.fullName,
-    columns: service.columns,
-    samples: service.samples.map((s) => ({ request: s.request, response: service.answer(s.request) })),
-  }));
-  ui.get('/ui/requests', (req, res) => res.json({ requests: recent }));
-  ui.get('/ui/openapi/:file', (req, res, next) => (req.params.file === service.openapi
-    ? res.type('application/yaml; charset=utf-8').send(openapi) : next()));
-  ui.get('/ui/openapi/:file/json', (req, res, next) => (req.params.file === service.openapi ? res.json(YAML.parse(openapi)) : next()));
-  ui.use((req, res) => problem(req, res, institution.id, 404, 'not-found', 'Not found', 'Unknown path ' + req.path));
-  return ui;
-}
-
 if (require.main === module) {
   createApi().listen(8080, '0.0.0.0', () => console.log(`${institution.name} (simulation): ${service.code} on :8080`));
-  createUi().listen(8081, '0.0.0.0', () => console.log('Page on :8081'));
 }
 
-module.exports = { createApi, createUi };
+module.exports = { createApi };

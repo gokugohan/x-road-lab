@@ -8,7 +8,7 @@ publishes them on ss-moj. DNTT keeps only what a client needs to call them:
   number_field   name of the document number in the JSON request
   pattern        input check before sending; whether the number is correct
                  (format, check digit) is for DNRN to decide
-  label, ...     text of the Validate page
+  label, ...     labels and test data (API page, license page)
   samples        fictional test requests from DNRN's test data, for the form
 
 A number alone proves nothing about the person at the counter, so DNTT also

@@ -1,0 +1,8 @@
+{% extends "checks/base.html" %}{% load static %}
+{% block title %}Security Server log{% endblock %}
+{% block heading %}Security Server log{% endblock %}
+{% block content %}
+<div id="sslog"></div>
+<script src="{% static 'checks/sslog.js' %}"></script>
+<script>SSLog.mount(document.getElementById('sslog'), '{% url "security-server-log-api" %}');</script>
+{% endblock %}
