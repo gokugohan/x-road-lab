@@ -25,19 +25,19 @@
     {
       id: 'dnrn-app', icon: 'database', name: 'DNRN app', role: 'Service provider information system (Node.js, fictional data)',
       url: 'http://localhost:8200', urlLabel: 'Open DNRN app', login: '—',
-      internal: 'http://dnrn-app:8080/api', ports: '8200 → landing page · API internal only',
+      internal: 'http://dnrn-app:8080/api', ports: '8200 → page (live requests, API, Security Server log) · API internal only',
       guide: 'docs.html?doc=guide#4-service-provider-dnrn-on-ss-moj',
     },
     {
-      id: 'serve-app', icon: 'database', name: 'SERVE app', role: 'Business registration (simulation, fictional data)',
-      url: 'http://localhost:8400', urlLabel: 'Open SERVE app', login: '—',
-      internal: 'http://serve-app:8080/api', ports: '8400',
+      id: 'serve-app', icon: 'database', name: 'SERVE app', role: 'Business registration (simulation, fictional data, no page: its answers show in the DNTT app)',
+      login: '—',
+      internal: 'http://serve-app:8080/api', ports: 'internal only',
       guide: 'docs.html?doc=license',
     },
     {
-      id: 'tax-app', icon: 'database', name: 'Tax Authority app', role: 'Tax clearance (simulation, fictional data)',
-      url: 'http://localhost:8500', urlLabel: 'Open Tax app', login: '—',
-      internal: 'http://tax-app:8080/api', ports: '8500',
+      id: 'tax-app', icon: 'database', name: 'Tax Authority app', role: 'Tax clearance (simulation, fictional data, no page: its answers show in the DNTT app)',
+      login: '—',
+      internal: 'http://tax-app:8080/api', ports: 'internal only',
       guide: 'docs.html?doc=license',
     },
     {
@@ -49,7 +49,7 @@
     {
       id: 'dntt-app', icon: 'car', name: 'DNTT app', role: 'Service consumer information system (Django REST framework)',
       url: 'http://localhost:8100', urlLabel: 'Open DNTT app', login: '—',
-      internal: 'http://dntt-app:8000', ports: '8100',
+      internal: 'http://dntt-app:8000', ports: '8100 → license, Security Server log, API',
       guide: 'docs.html?doc=guide#5-service-consumer-dntt-on-ss-mtc',
     },
   ];
@@ -112,11 +112,11 @@
       <td><div class="svc-name"><div class="svc-icon">${icon(s.icon)}</div>
         <div><strong>${escapeHtml(T(s.name))}</strong><span class="role">${escapeHtml(T(s.role))}</span></div></div></td>
       <td><span class="status checking" id="status-${s.id}">${T('checking')}</span></td>
-      <td><a href="${s.url}" target="_blank" rel="noopener">${escapeHtml(s.url.replace(/\?.*$/, '').replace(/^https?:\/\//, ''))}</a></td>
+      <td>${s.url ? `<a href="${s.url}" target="_blank" rel="noopener">${escapeHtml(s.url.replace(/\?.*$/, '').replace(/^https?:\/\//, ''))}</a>` : '—'}</td>
       <td class="net"><code>${escapeHtml(s.internal)}</code></td>
       <td class="login-row">${s.login === '—' ? '—' : `<span class="admin-login">${T('restricted')}</span>`}</td>
       <td><div class="actions">
-        <a class="btn primary sm" href="${s.url}" target="_blank" rel="noopener">${escapeHtml(T(s.urlLabel || 'Open UI'))}</a>
+        ${s.url ? `<a class="btn primary sm" href="${s.url}" target="_blank" rel="noopener">${escapeHtml(T(s.urlLabel || 'Open UI'))}</a>` : ''}
         <a class="btn sm" href="${s.guide}">${T('Guide')}</a>
       </div></td>`;
     rows.appendChild(tr);

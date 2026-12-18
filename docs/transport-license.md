@@ -19,7 +19,7 @@ Both new members are hosted on `ss-moj`, to keep the demonstration small. In pro
 docker compose up -d --build serve-app tax-app dntt-app
 ```
 
-SERVE is at <http://localhost:8400> and the Tax Authority at <http://localhost:8500>. Each shows its API specification.
+SERVE and the Tax Authority have no page of their own: their answers show in the DNTT app. Their OpenAPI descriptions are [`business-registration.yaml`](../services/registry-app/openapi/business-registration.yaml) and [`tax-clearance.yaml`](../services/registry-app/openapi/tax-clearance.yaml).
 
 ### Check the Management Services
 
@@ -94,7 +94,7 @@ Open <http://localhost:8100/transport-license>, press a test data button and the
 | `1000045` | Ana Exemplo Pereira | Stopped: DNRN (identity card expired) |
 | `1000052` | Maria Exemplo da Costa | Stopped: SERVE and Tax Authority (unknown company) |
 
-DNTT never says **Ready to license** unless all three institutions answered yes. The page shows the three questions travel through `ss-mtc` and `ss-moj` to each institution and back. The animation is slowed down and shows the three questions together; DNTT sends them one after another, and the times are the ones the servers recorded. **On the wire** shows the real bytes of each message: readable inside each ministry, encrypted between `ss-mtc` and `ss-moj`. They are kept for 10 minutes. Under **Steps of the exchange**, choose an institution and click a step to see its message. The **Requests** page of the SERVE and Tax Authority apps shows the same message ID.
+DNTT never says **Ready to license** unless all three institutions answered yes. The page shows the three questions travel through `ss-mtc` and `ss-moj` to each institution and back. The animation is slowed down and shows the three questions together; DNTT sends them one after another, and the times are the ones the servers recorded. **On the wire** shows the real bytes of each message: readable inside each ministry, encrypted between `ss-mtc` and `ss-moj`. They are kept for 10 minutes. Under **Steps of the exchange**, choose an institution and click a step to see its message. The DNTT **Security Server log** (<http://localhost:8100/security-server-log>) lists the three messages with the same message IDs.
 
 ## Troubleshooting
 

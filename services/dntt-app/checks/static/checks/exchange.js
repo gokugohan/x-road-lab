@@ -1,7 +1,6 @@
 'use strict';
 // One message through X-Road: its nine steps, where a failed one stopped, and
-// the data at each step. Shared by the Validate page (validate.js) and the
-// company transport license (license.js).
+// the data at each step. Used by the company transport license (license.js).
 //
 // A provider p is { key, name, app, signer, processTitle, answerLead, person }:
 // key is its hop in the trace, signer the member whose key signs the answer,

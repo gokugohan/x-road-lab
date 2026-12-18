@@ -1,7 +1,8 @@
 'use strict';
-// DNRN landing page: Live (requests as they arrive), API specification and Test data.
+// DNRN landing page: Live (requests as they arrive), API specification, Test data
+// and the Security Server log (sslog.js).
 
-const VIEWS = { live: 'Live', api: 'API specification', 'test-data': 'Test data' };
+const VIEWS = { live: 'Live', api: 'API specification', 'test-data': 'Test data', log: 'Security Server log' };
 const STATUS = {
   VALID: ['ok', 'Valid'],
   EXPIRED: ['warn', 'Expired'],
@@ -14,15 +15,15 @@ const STATUS = {
 const REGISTER = { IdentityCard: 'identity cards', Passport: 'passports', CriminalRecord: 'criminal records' };
 const POS = [0, 50, 100];
 
-// Timeline of the DNTT validate page (dntt-app, checks/static/checks/validate.js),
-// in ms. There the packet takes four steps to come from DNTT to DNRN (move,
+// Timeline of the portal's live demo (portal/html/assets/demo.js), in ms.
+// There the packet takes four steps to come from DNTT to DNRN (move,
 // hold, move, hold, move), so it reaches DNRN 4.6 s after DNTT sent it. The
 // real request arrives here about 0.1 s after it was sent, so this page waits
 // before playing it: both screens then show the packet arriving together.
 const TIMING = { move: 1000, hold: 800, dnrnWork: 1600 };
 const ARRIVE_AFTER_SEND = 3 * TIMING.move + 2 * TIMING.hold;
 // Time X-Road takes to bring a request from DNTT to here, when the request
-// does not say (the DNTT app sends the header X-DNTT-Sent-At, see deliveryMs).
+// does not say (the portal sends the header X-DNTT-Sent-At, see deliveryMs).
 const XROAD_DELIVERY = 150;
 
 let index = null;      // GET api/v1/
@@ -31,6 +32,7 @@ let requests = [];     // newest first
 let activeTab = null;
 const queue = [];
 let playing = false;
+let sslog = null;      // the Security Server log, loaded when first opened
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -50,6 +52,7 @@ function showView() {
   const [name, service] = location.hash.slice(1).split('/');
   const view = VIEWS[name] ? name : 'live';
   if (view === 'api') SpecPage.select(service);
+  if (view === 'log' && !sslog) sslog = SSLog.mount($('#view-log'), 'ui/security-server-log');
   document.querySelectorAll('.view').forEach((v) => { v.hidden = v.id !== 'view-' + view; });
   document.querySelectorAll('.nav a').forEach((a) => a.classList.toggle('active', a.getAttribute('href') === '#' + view));
   $('#heading').textContent = VIEWS[view];

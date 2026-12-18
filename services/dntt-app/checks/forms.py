@@ -4,7 +4,7 @@ from datetime import date
 from django import forms
 from django.core.exceptions import ValidationError
 
-from .dnrn_services import CHOICES, DEFAULT_TYPE, DNRN_SERVICES
+from .dnrn_services import DNRN_SERVICES
 
 
 def clean_number(value):
@@ -62,28 +62,3 @@ class LicenseForm(forms.Form):
         number = clean_number(self.cleaned_data["card_number"])
         check_number("IDENTITY_CARD", number)
         return number
-
-
-class DocumentForm(forms.Form):
-    document_type = forms.ChoiceField(choices=CHOICES, initial=DEFAULT_TYPE)
-    document_number = forms.CharField(max_length=30)
-    full_name = forms.CharField(max_length=200)
-    birth_date = forms.DateField()
-
-    def clean_full_name(self):
-        return clean_name(self.cleaned_data["full_name"])
-
-    def clean_birth_date(self):
-        return check_birth_date(self.cleaned_data["birth_date"])
-
-    def clean_document_number(self):
-        return clean_number(self.cleaned_data["document_number"])
-
-    def clean(self):
-        data = super().clean()
-        if "document_type" in data and "document_number" in data:
-            try:
-                check_number(data["document_type"], data["document_number"])
-            except ValidationError as exc:
-                self.add_error("document_number", exc)
-        return data

@@ -111,7 +111,7 @@ def check_tax(data):
 
 
 def check_representative(data):
-    """The same identity card check as on the Validate page; it is also kept in the history."""
+    """The same identity card check as POST /api/v1/document-checks/; it is stored with them."""
     check = validate_document("IDENTITY_CARD", data["card_number"], data["full_name"], data["birth_date"])
     failed = check.is_exchange_error
     result = {"key": "identity", "institution": "DNRN", "question": "Identity card of the representative valid", "exchange": {

@@ -4,13 +4,12 @@ The information system of **DNTT** (Direcção Nacional dos Transportes Terrestr
 
 For a company transport license, DNTT asks three institutions: SERVE, the Tax Authority and DNRN. See [Company Transport License](#company-transport-license).
 
-Open it at <http://localhost:8100>.
+Open it at <http://localhost:8100>. Documents are validated in the portal's live demo (<http://localhost:8300/#demo>), which plays the DNTT system; the DNTT API below validates them too and stores the result in SQLite (volume `dntt-data`).
 
 | Page | Shows |
 | --- | --- |
-| Validate a document (`/`) | The document type, the form, a live view of the message traveling DNTT app → `ss-mtc` → `ss-moj` → DNRN app and back, and DNRN's answer. Below it the nine steps of the exchange: click one to see its message. For a failed exchange, where it stopped and how to fix it. |
 | Company transport license (`/transport-license`) | The application, the three questions traveling to SERVE, the Tax Authority and DNRN, and one decision. Below it **On the wire** (the readable and encrypted bytes) and the steps of each exchange. |
-| History (`/history`) | The last 50 document checks, stored in SQLite (volume `dntt-data`). |
+| Security Server log (`/security-server-log`) | The operational records of `ss-mtc` for the last hour, newest first, refreshed every 10 seconds: every exchange DNTT sent, with client, service, user, result, duration and X-Road message ID. Click a row for the whole record. Read through X-Road with `getSecurityServerOperationalData` ([`checks/sslog.py`](checks/sslog.py)), so X-Road returns only DNTT's own exchanges. |
 | API (`/api`) | The API base URL, every endpoint, and the source code of the app. |
 
 ## How It Calls X-Road

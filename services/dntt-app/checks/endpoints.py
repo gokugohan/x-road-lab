@@ -21,5 +21,8 @@ ENDPOINTS = [
      "summary": "What ss-mtc, ss-moj and each institution recorded about the three messages."},
     {"method": "GET", "path": "/api/v1/license-checks/{id}/wire/",
      "summary": "The bytes on the network, readable and encrypted. Demo only, kept for 10 minutes."},
+    {"method": "GET", "path": "/api/v1/security-server-log/",
+     "summary": "Security Server log: the operational records of ss-mtc for DNTT, read through X-Road. "
+                "?minutes=60 (at most 1440)."},
     {"method": "GET", "path": "/health", "summary": "Liveness check."},
 ]

@@ -19,6 +19,7 @@
         <a href="#environment" data-tab="environment">Environment</a>
         <a href="#certificates" data-tab="certificates">Certificates</a>
         <a href="#materials" data-tab="materials">Documents</a>
+        <a href="planning.html">Production planning</a>
       </nav>
       <span class="env-badge" title="Test environment with fictional data">Test environment</span>
     </div>
@@ -43,8 +44,8 @@
         <li><a href="http://localhost:8888/testca/" target="_blank" rel="noopener">Certificate authority</a><span class="status checking" data-app-status="ca">checking</span></li>
         <li><a href="http://localhost:8100" target="_blank" rel="noopener">DNTT</a><span class="status checking" data-app-status="dntt-app">checking</span></li>
         <li><a href="http://localhost:8200" target="_blank" rel="noopener">DNRN</a><span class="status checking" data-app-status="dnrn-app">checking</span></li>
-        <li><a href="http://localhost:8400" target="_blank" rel="noopener">SERVE</a><span class="status checking" data-app-status="serve-app">checking</span></li>
-        <li><a href="http://localhost:8500" target="_blank" rel="noopener">Tax Authority</a><span class="status checking" data-app-status="tax-app">checking</span></li>
+        <li><span>SERVE</span><span class="status checking" data-app-status="serve-app">checking</span></li>
+        <li><span>Tax Authority</span><span class="status checking" data-app-status="tax-app">checking</span></li>
         <li class="total"><a href="#environment">Online</a><span id="kpi-online">–</span></li>
         <li><span>X-Road path, DNTT to DNRN</span><span id="kpi-live"><span class="status checking">checking</span></span></li>
       </ul>
@@ -67,7 +68,7 @@
           <dl>
             <div><dt>Subsystem</dt><dd><code>TEST:GOV:4321:DNTT</code></dd></div>
             <div><dt>Security Server</dt><dd><code>ss-mtc</code></dd></div>
-            <div><dt>Application</dt><dd><a href="http://localhost:8100" target="_blank" rel="noopener">DNTT app</a></dd></div>
+            <div><dt>Application</dt><dd><a href="http://localhost:8100" target="_blank" rel="noopener">DNTT app</a>, <a href="http://localhost:8100/security-server-log" target="_blank" rel="noopener">Security Server log</a></dd></div>
           </dl>
         </div>
         <div>
@@ -76,7 +77,7 @@
           <dl>
             <div><dt>Subsystem</dt><dd><code>TEST:GOV:1234:DNRN</code></dd></div>
             <div><dt>Security Server</dt><dd><code>ss-moj</code></dd></div>
-            <div><dt>Application</dt><dd><a href="http://localhost:8200" target="_blank" rel="noopener">DNRN app</a>, <a href="http://localhost:8200/#api" target="_blank" rel="noopener">API specification</a></dd></div>
+            <div><dt>Application</dt><dd><a href="http://localhost:8200" target="_blank" rel="noopener">DNRN app</a>, <a href="http://localhost:8200/#api" target="_blank" rel="noopener">API specification</a>, <a href="http://localhost:8200/#log" target="_blank" rel="noopener">Security Server log</a></dd></div>
           </dl>
         </div>
         <p class="between">Between the two ministries, X-Road keeps each message <mark>signed, encrypted, logged and access-controlled</mark>.</p>
@@ -93,8 +94,8 @@
         </div>
       </div>
       <ul class="questions">
-        <li><a href="http://localhost:8400" target="_blank" rel="noopener">SERVE</a><span>Is the company active?</span><span class="status checking" data-app-status="serve-app">checking</span></li>
-        <li><a href="http://localhost:8500" target="_blank" rel="noopener">Tax Authority</a><span>Are there tax debts?</span><span class="status checking" data-app-status="tax-app">checking</span></li>
+        <li><a href="repo/services/registry-app/openapi/business-registration.yaml" target="_blank" rel="noopener">SERVE</a><span>Is the company active?</span><span class="status checking" data-app-status="serve-app">checking</span></li>
+        <li><a href="repo/services/registry-app/openapi/tax-clearance.yaml" target="_blank" rel="noopener">Tax Authority</a><span>Are there tax debts?</span><span class="status checking" data-app-status="tax-app">checking</span></li>
         <li><a href="http://localhost:8200" target="_blank" rel="noopener">DNRN</a><span>Is the identity card valid?</span><span class="status checking" data-app-status="dnrn-app">checking</span></li>
       </ul>
     </section>
@@ -456,8 +457,9 @@ X-Road-Error: server.serverproxy.access_denied
             <li><a href="docs.html?doc=license">Company Transport License</a><span class="desc">Connect SERVE and the Tax Authority (simulations) to X-Road and run the scenario.</span></li>
             <li><a href="docs.html?doc=guidelines">Service Development Guidelines</a><span class="desc">Background to the API specification: SOAP services, consumer systems and testing.</span></li>
             <li><a href="docs.html?doc=readme">Environment README</a><span class="desc">Containers, ports, configuration files, volumes and helper scripts.</span></li>
-            <li><a href="docs.html?doc=requests">Example requests</a><span class="desc">The SOAP request bodies used by the workshop tests.</span></li>
+            <li><a href="docs.html?doc=requests">Example requests</a><span class="desc">DNTT asks DNRN through ss-mtc: metaservices, the three documents and X-Road errors, with real responses.</span></li>
             <li><a href="http://localhost:8200/#api" target="_blank" rel="noopener">DNRN API specification <i data-icon="external"></i></a><span class="desc">The OpenAPI 3 description and documentation of the three DNRN services.</span></li>
+            <li><a href="planning.html">Production planning</a><span class="desc">Architecture, infrastructure, other countries' experience and sizing for a national rollout.</span></li>
           </ul>
         </div>
         <div class="card">
@@ -501,11 +503,9 @@ X-Road-Error: server.serverproxy.access_denied
                   <tbody>
                     <tr><td><code>TEST:GOV:1234</code> Ministry of Justice</td><td>Security Server owner</td><td>ss-moj</td></tr>
                     <tr><td><code>TEST:GOV:1234:MANAGEMENT</code></td><td>Management services</td><td>ss-moj</td></tr>
-                    <tr><td><code>TEST:GOV:1234:DNRN</code></td><td>Provider: identity card validation</td><td>ss-moj</td></tr>
-                    <tr><td><code>TEST:GOV:1234:TestService</code></td><td>Provider: workshop test services</td><td>ss-moj</td></tr>
+                    <tr><td><code>TEST:GOV:1234:DNRN</code></td><td>Provider: IdentityCard, Passport, CriminalRecord</td><td>ss-moj</td></tr>
                     <tr><td><code>TEST:GOV:4321</code> Ministry of Transport and Communications</td><td>Security Server owner</td><td>ss-mtc</td></tr>
                     <tr><td><code>TEST:GOV:4321:DNTT</code></td><td>Consumer (HTTP)</td><td>ss-mtc</td></tr>
-                    <tr><td><code>TEST:GOV:4321:TestClient</code></td><td>Consumer: workshop tests (HTTP)</td><td>ss-mtc</td></tr>
                   </tbody>
                 </table>
               </div>

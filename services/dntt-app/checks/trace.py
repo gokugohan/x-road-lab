@@ -92,7 +92,7 @@ def _ss_hop(rec):
                                          rec.get("clientMemberCode"), rec.get("clientSubsystemCode")])),
         "service": rec.get("serviceCode"),
         "request": f"{rec.get('restMethod') or ''} {rec.get('restPath') or ''}".strip(),
-        # The whole operational record, shown as it is on the Validate page.
+        # The whole operational record, shown as it is on the license page.
         "record": {k: v for k, v in rec.items() if v not in (None, "")},
     }
 
