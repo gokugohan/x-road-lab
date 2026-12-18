@@ -12,8 +12,6 @@
     { id: 'build', title: 'Build services', lead: 'Rules for the institutions that publish or call services.' },
     { id: 'plan', title: 'Plan for production', lead: 'From the pilot to a national data exchange.' },
   ];
-  const REQUEST_FILES = ['listMethods.xml', 'getRandom.xml', 'helloService.xml'];
-
   const DOCS = {
     readme: { title: 'README', group: 'start', kind: 'Overview', icon: 'book', path: 'README.md',
       summary: 'The two scenarios, the components, the ports and how to start everything on one computer.' },
@@ -21,29 +19,13 @@
       summary: 'Configure the Central Server, both Security Servers, the DNRN service and the DNTT client until the driver\'s license check works.' },
     license: { title: 'Company Transport License', group: 'setup', kind: 'Scenario', icon: 'car', path: 'docs/transport-license.md',
       summary: 'Add SERVE and the Tax Authority, then check a company with three institutions in one decision.' },
-    requests: { title: 'Example requests', group: 'setup', kind: 'Reference', icon: 'terminal', build: buildRequestsDoc,
-      summary: 'SOAP request bodies from requests/, sent through DNTT\'s Security Server.' },
+    requests: { title: 'Example requests', group: 'setup', kind: 'Reference', icon: 'terminal', path: 'docs/example-requests.md',
+      summary: 'Ready-to-send requests through DNTT\'s Security Server, with the answers to expect.' },
     guidelines: { title: 'Service Development Guidelines', group: 'build', kind: 'Guidelines', icon: 'list', path: 'docs/service-development-guidelines.md',
       summary: 'How REST and SOAP services, and the systems that call them, should be built for X-Road.' },
+    production: { title: 'Production Requirements', group: 'plan', kind: 'Planning', icon: 'server', path: 'docs/production-requirements.md',
+      summary: 'Components, hardware, sizing, network, environments and onboarding for a real X-Road ecosystem.' },
   };
-
-  async function fetchText(url) {
-    const r = await fetch(url, { cache: 'no-store' });
-    if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
-    return r.text();
-  }
-
-  async function buildRequestsDoc() {
-    let md = '# Example requests\n\n' +
-      'These SOAP request bodies are in `requests/`. `TestClient` on `ss-mtc` calls `TestService` on `ss-moj`. ' +
-      'Send them from the repository root, for example:\n\n' +
-      '```bash\nscripts/send-request.sh -d @requests/getRandom.xml --header "Content-Type: text/xml" -X POST http://ss-mtc:8080\n```\n';
-    for (const f of REQUEST_FILES) {
-      const body = await fetchText('/repo/requests/' + f);
-      md += `\n## ${f}\n\n\`\`\`xml\n${body.trimEnd()}\n\`\`\`\n`;
-    }
-    return md;
-  }
   const ORDER = Object.keys(DOCS);
 
   // Diagrams shown in the library; each opens full size.
