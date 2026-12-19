@@ -10,7 +10,6 @@
     { id: 'start', title: 'Start here', lead: 'What the demonstration shows and how it is built.' },
     { id: 'setup', title: 'Set up the demonstration', lead: 'Configure X-Road step by step and run both scenarios.' },
     { id: 'build', title: 'Build services', lead: 'Rules for the institutions that publish or call services.' },
-    { id: 'plan', title: 'Plan for production', lead: 'From the pilot to a national data exchange.' },
   ];
   const DOCS = {
     readme: { title: 'README', group: 'start', kind: 'Overview', icon: 'book', path: 'README.md',
@@ -23,8 +22,6 @@
       summary: 'Ready-to-send requests through DNTT\'s Security Server, with the answers to expect.' },
     guidelines: { title: 'Service Development Guidelines', group: 'build', kind: 'Guidelines', icon: 'list', path: 'docs/service-development-guidelines.md',
       summary: 'How REST and SOAP services, and the systems that call them, should be built for X-Road.' },
-    production: { title: 'Production Requirements', group: 'plan', kind: 'Planning', icon: 'server', path: 'docs/production-requirements.md',
-      summary: 'Components, hardware, sizing, network, environments and onboarding for a real X-Road ecosystem.' },
   };
   const ORDER = Object.keys(DOCS);
 
@@ -32,8 +29,6 @@
   const FIGURES = [
     { src: '/repo/docs/workshop-environment.svg', title: 'Demonstration environment', doc: 'readme',
       text: 'Central Server, trust services, the two Security Servers, the apps and the portal.' },
-    { src: '/repo/docs/production-architecture.svg', title: 'Production architecture', doc: 'production',
-      text: 'X-Road operator, trust service provider and ministries with their Security Servers.' },
   ];
 
   const SHOWN_FIGURES = () => FIGURES.filter(f => DOCS[f.doc]);
@@ -346,7 +341,7 @@
       <div class="docs-hero-inner">
         <p class="kicker">${escapeHtml(T('Government Data Exchange'))}</p>
         <h1>${escapeHtml(T('Documentation'))}</h1>
-        <p class="lead">${escapeHtml(T('Guides, references and planning documents for the X-Road interoperability pilot. Each page shows the current file of the repository.'))}</p>
+        <p class="lead">${escapeHtml(T('Guides and references for the X-Road interoperability pilot. Each page shows the current file of the repository.'))}</p>
         <dl class="docs-hero-stats">
           <div><dt>${escapeHtml(T('Documents'))}</dt><dd>${ORDER.length}</dd></div>
           <div><dt>${escapeHtml(T('Reading time'))}</dt><dd id="total-time">–</dd></div>

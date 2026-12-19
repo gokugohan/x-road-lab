@@ -33,7 +33,7 @@ DNTT app ──HTTP──> ss-mtc ══encrypted and signed══> ss-moj ─�
 
 Both Security Servers log every message. The Central Server keeps the list of members, and a test CA certifies them.
 
-SERVE and the Tax Authority share `ss-moj` with DNRN only to keep the demonstration small. For how this grows in a real deployment, see [Production Requirements](docs/production-requirements.md).
+SERVE and the Tax Authority share `ss-moj` with DNRN only to keep the demonstration small.
 
 ## Prerequisites
 
