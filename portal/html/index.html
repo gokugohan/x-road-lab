@@ -39,7 +39,7 @@
       <ul>
         <li><a href="https://localhost:4000" target="_blank" rel="noopener">Central Server</a><span class="status checking" data-app-status="cs">checking</span></li>
         <li><a href="https://localhost:2000" target="_blank" rel="noopener">Security Server, MTC</a><span class="status checking" data-app-status="ss-mtc">checking</span></li>
-        <li><a href="https://localhost:1000" target="_blank" rel="noopener">Security Server, MOJ</a><span class="status checking" data-app-status="ss-moj">checking</span></li>
+        <li><a href="https://localhost:1000" target="_blank" rel="noopener">Security Server, MOJ · also management</a><span class="status checking" data-app-status="ss-moj">checking</span></li>
         <li><a href="http://localhost:8888/testca/" target="_blank" rel="noopener">Certificate authority</a><span class="status checking" data-app-status="ca">checking</span></li>
         <li><a href="http://localhost:8100" target="_blank" rel="noopener">DNTT</a><span class="status checking" data-app-status="dntt-app">checking</span></li>
         <li><a href="http://localhost:8200" target="_blank" rel="noopener">DNRN</a><span class="status checking" data-app-status="dnrn-app">checking</span></li>
@@ -411,6 +411,7 @@ X-Road-Error: server.serverproxy.access_denied
           <tbody id="service-rows"></tbody>
         </table>
       </div>
+      <p class="plan-note"><b>The management Security Server.</b> In this demo, <code>ss-moj</code> also acts as the management Security Server: it hosts the <code>TEST:GOV:1234:MANAGEMENT</code> subsystem, which receives the registration requests of the other Security Servers and passes them to the Central Server. In production this is a separate server, run by the X-Road operator.</p>
     </section>
 
     <!-- ===================== Certificates ===================== -->
