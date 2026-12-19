@@ -4,6 +4,8 @@ This project demonstrates **interoperability** between government institutions: 
 
 Everything runs on one computer with Docker Compose. All data is fictional. This is a demonstration, not an official system or publication of any institution.
 
+![The portal home page at http://localhost:8300, showing all eight components online and the X-Road path from DNTT to DNRN ready](docs/portal-overview.png)
+
 ## The Two Scenarios
 
 | Scenario | Who asks | Who answers |
@@ -49,7 +51,7 @@ SERVE and the Tax Authority share `ss-moj` with DNRN only to keep the demonstrat
 1. Get the code. Give the folder a name, because the name of the repository starts with a hyphen:
 
    ```bash
-   git clone https://github.com/gokugohan/-x-road-lab.git x-road-lab
+   git clone https://github.com/gokugohan/x-road-lab.git x-road-lab
    cd x-road-lab
    ```
 

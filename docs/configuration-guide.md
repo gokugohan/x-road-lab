@@ -9,7 +9,7 @@ The steps follow the NIIS Knowledge Base article [How to Configure Central Serve
 1. Clone the repository:
 
    ```bash
-   git clone https://github.com/gokugohan/-x-road-lab.git x-road-lab
+   git clone https://github.com/gokugohan/x-road-lab.git x-road-lab
    ```
 
 2. Go to its directory:
