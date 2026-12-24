@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="TLDX">
+  <mask id="weave-tile"><rect width="64" height="64" fill="#fff"/><path d="M26 26 L38 38" stroke="#000" stroke-width="14"/></mask>
+  <rect width="64" height="64" rx="14" fill="#9b1c1f"/>
+  <path d="M17 47 L47 17" stroke="#ffffff" stroke-width="7.5" stroke-linecap="round" mask="url(#weave-tile)"/>
+  <path d="M17 17 L47 47" stroke="#ffd34d" stroke-width="7.5" stroke-linecap="round"/>
+  <circle cx="17" cy="17" r="5.5" fill="#ffd34d"/><circle cx="47" cy="47" r="5.5" fill="#ffd34d"/>
+  <circle cx="47" cy="17" r="5.5" fill="#ffffff"/><circle cx="17" cy="47" r="5.5" fill="#ffffff"/>
+</svg>

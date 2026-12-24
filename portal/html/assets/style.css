@@ -1242,3 +1242,22 @@ section.spec-section { scroll-margin-top: 84px; }
 .on-dark .plan-hero-actions .btn:not(.accent):hover { background: #33383a; }
 .plan-hero-actions .btn.accent, .on-dark .plan-hero-actions .btn.accent { background: var(--mark); border-color: var(--mark); color: var(--ink); }
 .plan-hero-actions .btn.accent:hover { filter: brightness(1.05); }
+
+/* ---------- TLDX logo in the header ---------- */
+.brand { gap: 14px; }
+.brand img { display: block; width: 175px; height: 34px; }
+.brand .logo-dark { display: none; }
+.brand-ctx { padding-left: 14px; border-left: 1px solid var(--border-strong); font-size: 15px; font-weight: 600; color: var(--muted); }
+body[data-tab="overview"] .brand .logo-light { display: none; }
+body[data-tab="overview"] .brand .logo-dark { display: block; }
+body[data-tab="overview"] .brand-ctx { color: #d9dad7; border-left-color: #ffffff59; }
+@media (max-width: 640px) { .brand-ctx { display: none; } }
+
+/* ---------- Government bar with the draft notice ---------- */
+.govbar { height: 36px; background: #0b0f10; color: #c9cac8; font-size: 13.5px; }
+.govbar-inner { display: flex; justify-content: space-between; gap: 24px; height: 100%; padding: 0 var(--side); align-items: center; white-space: nowrap; overflow: hidden; }
+.govbar b { color: #fff; font-weight: 600; }
+.govbar .sep { margin: 0 10px; color: #6b7073; }
+.govbar .draft { overflow: hidden; text-overflow: ellipsis; color: var(--mark); }
+body[data-tab="overview"] .topbar { top: 36px; }
+@media (max-width: 960px) { .govbar .draft { display: none; } }
