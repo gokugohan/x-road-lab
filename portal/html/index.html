@@ -15,6 +15,7 @@
       <a class="brand" href="#overview" aria-label="TLDX pilot portal, home"><img class="logo-light" src="assets/brand/tldx-logo.svg" alt="" width="175" height="34"><img class="logo-dark" src="assets/brand/tldx-logo-on-dark.svg" alt="" width="175" height="34"><span class="brand-ctx">Pilot portal</span></a>
       <nav class="nav" aria-label="Main">
         <a href="#overview" data-tab="overview">Overview</a>
+        <a href="#usecases" data-tab="usecases">Use cases</a>
         <a href="#specification" data-tab="specification">API specification</a>
         <a href="#demo" data-tab="demo">Live demo</a>
         <a href="#environment" data-tab="environment">Environment</a>
@@ -32,6 +33,7 @@
       <p>DNTT checks the documents of a driver's license applicant with DNRN, in real time. Every request is signed, encrypted and logged.</p>
       <div class="hero-actions">
         <a class="btn primary" href="#demo">Run the demonstration</a>
+        <a class="btn" href="#usecases">Use cases</a>
         <a class="btn" href="#specification">API specification</a>
       </div>
     </div>
@@ -108,6 +110,64 @@
         <div><dt>It is a test environment</dt><dd>It is not for production use.</dd></div>
       </dl>
       <div class="hero-actions"><a class="btn primary" href="#demo">Run the demonstration</a><a class="btn" href="#materials">Read the documents</a></div>
+    </section>
+
+    <!-- ===================== Use cases ===================== -->
+    <section data-view="usecases" hidden>
+      <div class="section-head compact">
+        <div>
+          <h2>Use cases</h2>
+          <p class="section-lead">Citizens carry copies of the same papers from one institution to another, to prove facts that the government already knows. With data exchange, institutions ask each other, and the citizen gives the information once.</p>
+        </div>
+      </div>
+      <div class="grid grid-2">
+        <article class="card card-pad usecase">
+          <span class="tag live">Runs in this demonstration</span>
+          <h3>Checking documents at the source</h3>
+          <p>An applicant shows an identity card. DNTT asks DNRN, which issued it: is it valid, and does it belong to this person?</p>
+          <ul>
+            <li>The answer comes from the source while the applicant waits.</li>
+            <li>DNRN sends only the answer DNTT needs.</li>
+            <li>Both sides keep a signed record.</li>
+          </ul>
+          <div class="usecase-actions"><a class="btn primary" href="docs.html?doc=usecase">Read the use case</a><a class="btn" href="#demo">Try it</a></div>
+        </article>
+        <article class="card card-pad usecase">
+          <span class="tag neutral">Proposal</span>
+          <h3>A driver's license with fewer papers</h3>
+          <p>From the application to a police check at the roadside. The applicant takes the same driving tests, but does not bring papers that other institutions can confirm.</p>
+          <ul>
+            <li>Identity and medical fitness are confirmed by the institutions responsible.</li>
+            <li>The police see whether a license is valid today, not only whether it is authentic.</li>
+            <li>The officer does not see the driver's criminal record.</li>
+          </ul>
+          <div class="usecase-actions"><a class="btn primary" href="docs.html?doc=usecase-license">Read the use case</a></div>
+        </article>
+      </div>
+      <div class="section-head compact future-head">
+        <div>
+          <h2>Proposed future services</h2>
+          <p class="section-lead">Proposals to discuss with the institutions, not official plans. The order considers how many people need the service, how simple the question is, and how sensitive the data is.</p>
+        </div>
+      </div>
+      <div class="card future-services">
+        <table>
+          <thead><tr><th>Service</th><th>Who answers</th><th>Who asks</th><th>Why</th><th>Order</th></tr></thead>
+          <tbody>
+            <tr><td><b>Identity check</b></td><td>DNRN</td><td>All institutions that serve citizens</td><td>Almost every service starts with it. This demonstration already shows it</td><td>First</td></tr>
+            <tr><td><b>Driver's license status</b></td><td>DNTT</td><td>Police</td><td>The QR code shows that a license is authentic. This shows whether it is valid today</td><td>First</td></tr>
+            <tr><td><b>Tax status of a company</b></td><td>Tax Authority</td><td>Procurement and licensing institutions</td><td>Replaces a paper certificate. An early success in Kyrgyzstan was a similar exchange</td><td>First</td></tr>
+            <tr><td><b>Criminal record confirmation</b></td><td>Criminal record register</td><td>Institutions allowed by law</td><td>One of the most requested papers: 16,717 requests at Balkaun Úniku from May 2024 to August 2026</td><td>Next</td></tr>
+            <tr><td><b>Birth registration</b></td><td>Civil registry</td><td>Schools, health and identity services</td><td>Parents do not bring the same certificate to every institution</td><td>Next</td></tr>
+            <tr><td><b>Business registration</b></td><td>SERVE</td><td>Ministries, municipalities and banks</td><td>A company proves its registration once, not in every application</td><td>Next</td></tr>
+            <tr><td><b>Death registration</b></td><td>Civil registry</td><td>Social security and electoral services</td><td>Payments and lists stay correct, and the family does not have to inform every office</td><td>Next</td></tr>
+            <tr><td><b>Medical fitness</b></td><td>Health service</td><td>DNTT</td><td>Replaces a paper certificate, and shares only "fit" or "not fit"</td><td>Later</td></tr>
+            <tr><td><b>Eligibility for social support</b></td><td>Civil registry and social security</td><td>Institutions that pay support</td><td>Families do not prove the same facts again, and duplicate payments are easier to find</td><td>Later</td></tr>
+            <tr><td><b>School and university certificates</b></td><td>Education institutions</td><td>Employers and scholarship programs</td><td>False certificates are easier to detect</td><td>Later</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="future-note">Each service needs a legal basis, a digital register with correct data, and an agreement between the institutions. Sources: <a href="https://tatoli.tl/2026/10/09/balkaun-uniku-halo-ona-atendimentu-81-368-iha-territoriu-tomak/" target="_blank" rel="noopener">Balkaun Úniku figures</a> (Tatoli) and <a href="https://x-road.global/xroad-case-studies-library/2026/5/4/the-tunduk-story-how-kyrgyzstan-built-a-digital-nation-on-an-open-source-backbone" target="_blank" rel="noopener">The Tunduk Story</a> (Kyrgyzstan).</p>
     </section>
 
     <!-- ===================== API specification ===================== -->

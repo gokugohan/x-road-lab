@@ -6,14 +6,17 @@ Everything runs on one computer with Docker Compose. All data is fictional. This
 
 ![The portal home page at http://localhost:8300, showing all eight components online and the X-Road path from DNTT to DNRN ready](docs/portal-overview.png)
 
+**What can it solve?** See the [Use Cases](#use-cases) and the [Proposed Future Services](#proposed-future-services).
+
 **Want to run it?** Go to [Getting Started](#getting-started).
 
 ## Contents
 
 **Part 1: The Demonstration**
 
-1. [The Two Scenarios](#the-two-scenarios)
-2. [Use Case](#use-case)
+1. [Use Cases](#use-cases)
+   - [Proposed Future Services](#proposed-future-services)
+2. [The Two Scenarios](#the-two-scenarios)
 3. [How It Works](#how-it-works)
 4. [Prerequisites](#prerequisites)
 5. [Getting Started](#getting-started)
@@ -69,6 +72,38 @@ Everything runs on one computer with Docker Compose. All data is fictional. This
 16. [Credits](#credits)
 17. [License](#license)
 
+## Use Cases
+
+**The problem:** citizens go from one institution to another with copies of the same papers, to prove facts that the government already knows.
+
+**The idea:** institutions ask each other directly, and the citizen gives the information once.
+
+| Use case | What it shows | Status |
+| --- | --- | --- |
+| **[Checking Documents at the Source](docs/use-case.md)** | DNTT asks DNRN whether an identity card is valid and belongs to the applicant | Runs in this demonstration |
+| **[A Driver's License With Fewer Papers](docs/use-case-drivers-license.md)** | From the application and the driving tests to a police check at the roadside | Proposal |
+
+### Proposed Future Services
+
+These services are proposals to discuss with the institutions, not official plans. The order considers how many people need the service, how simple the question is, and how sensitive the data is.
+
+| Service | Who answers | Who asks | Why | Order |
+| --- | --- | --- | --- | --- |
+| **Identity check** | DNRN | All institutions that serve citizens | Almost every service starts with it. This demonstration already shows it | First |
+| **Driver's license status** | DNTT | Police | The QR code shows that a license is authentic. This shows whether it is valid today | First |
+| **Tax status of a company** | Tax Authority | Procurement and licensing institutions | Replaces a paper certificate. An early success in Kyrgyzstan was a similar exchange | First |
+| **Criminal record confirmation** | Criminal record register | Institutions allowed by law | One of the most requested papers: 16,717 requests at Balkaun Úniku from May 2024 to August 2026 | Next |
+| **Birth registration** | Civil registry | Schools, health and identity services | Parents do not bring the same certificate to every institution | Next |
+| **Business registration** | SERVE | Ministries, municipalities and banks | A company proves its registration once, not in every application | Next |
+| **Death registration** | Civil registry | Social security and electoral services | Payments and lists stay correct, and the family does not have to inform every office | Next |
+| **Medical fitness** | Health service | DNTT | Replaces a paper certificate, and shares only "fit" or "not fit" | Later |
+| **Eligibility for social support** | Civil registry and social security | Institutions that pay support | Families do not prove the same facts again, and duplicate payments are easier to find | Later |
+| **School and university certificates** | Education institutions | Employers and scholarship programs | False certificates are easier to detect | Later |
+
+Each service needs a legal basis, a digital register with correct data, and an agreement between the institutions. Sources: [Balkaun Úniku figures](https://tatoli.tl/2026/10/09/balkaun-uniku-halo-ona-atendimentu-81-368-iha-territoriu-tomak/) (Tatoli) and [The Tunduk Story](https://x-road.global/xroad-case-studies-library/2026/5/4/the-tunduk-story-how-kyrgyzstan-built-a-digital-nation-on-an-open-source-backbone) (Kyrgyzstan).
+
+[Back to contents](#contents)
+
 ## The Two Scenarios
 
 | Scenario | Who asks | Who answers |
@@ -81,12 +116,6 @@ Everything runs on one computer with Docker Compose. All data is fictional. This
 - **SERVE** (business registration) and the **Tax Authority** (Ministry of Finance) are simulations. They are not connected to the real systems.
 
 Each institution answers only the question. DNRN never sends the holder's personal data, and the Tax Authority never says how much a company owes. DNTT sends the person's full name and date of birth with a document number, because a number alone would also confirm somebody else's document.
-
-## Use Case
-
-An applicant should not have to prove what another institution already knows. In this demonstration, DNTT checks an identity card with DNRN, the institution that issued it, instead of relying only on the document presented. The answer comes from the source, contains only what is needed, and leaves a signed record on both sides.
-
-Read the full [use case](docs/use-case.md): the problem, the solution, the expected benefits, and what a real pilot should measure.
 
 ## How It Works
 

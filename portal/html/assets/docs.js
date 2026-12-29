@@ -14,6 +14,10 @@
   const DOCS = {
     readme: { title: 'README', group: 'start', kind: 'Overview', icon: 'book', path: 'README.md',
       summary: 'The two scenarios, the components, the ports and how to start everything on one computer.' },
+    usecase: { title: 'Checking Documents at the Source', group: 'start', kind: 'Use case', icon: 'list', path: 'docs/use-case.md',
+      summary: 'Why DNTT asks DNRN directly, how the data is protected, the expected benefits and what a pilot should measure.' },
+    'usecase-license': { title: 'A Driver\'s License With Fewer Papers', group: 'start', kind: 'Use case, proposal', icon: 'car', path: 'docs/use-case-drivers-license.md',
+      summary: 'From the application and the driving tests to a police check at the roadside.' },
     guide: { title: 'Configuration Guide', group: 'setup', kind: 'Step-by-step guide', icon: 'settings', path: 'docs/configuration-guide.md',
       summary: 'Configure the Central Server, both Security Servers, the DNRN service and the DNTT client until the driver\'s license check works.' },
     license: { title: 'Company Transport License', group: 'setup', kind: 'Scenario', icon: 'car', path: 'docs/transport-license.md',

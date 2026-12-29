@@ -17,6 +17,8 @@ DNTT asks DNRN directly through X-Road:
 4. DNRN checks its register and answers: valid or not, and whether the details match.
 5. The officer sees the answer and continues with the application.
 
+This confirms only the document. The applicant must still pass the driving tests before DNTT issues a license. For the whole process, see [A Driver's License With Fewer Papers](use-case-drivers-license.md).
+
 ## One Step Further: A Company Transport License
 
 The same connection can answer a bigger question. When a company applies for a transport license, DNTT asks three institutions:

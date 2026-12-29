@@ -1261,3 +1261,17 @@ body[data-tab="overview"] .brand-ctx { color: #d9dad7; border-left-color: #fffff
 .govbar .draft { overflow: hidden; text-overflow: ellipsis; color: var(--mark); }
 body[data-tab="overview"] .topbar { top: 36px; }
 @media (max-width: 960px) { .govbar .draft { display: none; } }
+
+/* Use cases */
+.usecase { display: flex; flex-direction: column; align-items: flex-start; }
+.usecase h3 { margin: 12px 0 6px; font-size: 20px; }
+.usecase p { margin: 0; }
+.usecase ul { margin: 12px 0 20px; padding-left: 20px; }
+.usecase li { margin: 4px 0; }
+.usecase-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; }
+.future-head { margin-top: 40px; }
+.future-services { overflow-x: auto; }
+.future-services table { min-width: 820px; font-size: 14.5px; }
+.future-services th, .future-services td { padding: 11px 16px; text-align: left; vertical-align: top; }
+.future-services td:last-child { font-weight: 600; white-space: nowrap; }
+.future-note { margin-top: 12px; font-size: 13.5px; color: var(--muted); }
