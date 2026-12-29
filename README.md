@@ -158,6 +158,148 @@ DNTT has no access to `Passport` and `CriminalRecord` on purpose: validating a p
 
 To add a service to the DNRN app itself, see [Adding a Service](services/dnrn-app/README.md#adding-a-service).
 
+## API Integration Specification
+
+This section specifies how an information system connects to a Security Server, as a **provider** that publishes an API or as a **consumer** that calls one. It covers REST. For SOAP, see the [Service Development Guidelines](docs/service-development-guidelines.md#4-soap-services).
+
+**MUST** marks a requirement and **SHOULD** a strong recommendation. Some come from the [X-Road Message Protocol for REST](https://docs.x-road.global/Protocols/pr-rest_x-road_message_protocol_for_rest.html); the others are common rules between institutions. The portal's [API specification](http://localhost:8300/#specification) page has the complete numbered rules. If the two differ, that page decides.
+
+### Integration Model
+
+```text
+Consumer system ──HTTPS──> Consumer's          ══mutual TLS══>  Provider's       ──HTTPS──> Provider API
+                           Security Server        signed        Security Server
+```
+
+- An information system MUST communicate only with its own Security Server, never directly with another institution.
+- The provider's Security Server MUST be the only system that can reach the API.
+- X-Road identifies the calling institution. Institutions MUST NOT exchange passwords or API keys.
+- X-Road transports messages. It does not convert formats, combine services or convert between REST and SOAP.
+
+### Request Format
+
+```text
+{method} /r1/{instance}/{memberClass}/{memberCode}/{subsystem}/{serviceCode}/{path}?{query}
+X-Road-Client: {instance}/{memberClass}/{memberCode}/{subsystem}
+```
+
+The URL names the provider's service; the header names the consumer. `r1` is the version of the X-Road protocol, not of the API. Percent-encode each part of an identifier separately and keep the `/` between them.
+
+Example, with fictional identifiers:
+
+```http
+POST /r1/EXAMPLE/GOV/2000/LandRegistry/land-titles/v1/land-titles/ownership HTTP/1.1
+Host: security-server.internal.example:8443
+X-Road-Client: EXAMPLE/GOV/1000/Licensing
+X-Road-Id: 5ea48ae9-15c1-465a-be15-9b6ef2c7ef4a
+X-Road-UserId: TL-officer-17
+Content-Type: application/json; charset=utf-8
+Accept: application/json
+
+{"titleNumber": "LT-000123", "ownerName": "Maria Exemplo da Costa"}
+```
+
+The provider's API receives `POST /v1/land-titles/ownership`, added to the service URL registered on its Security Server.
+
+### X-Road Headers
+
+| Header | Set by | Use | Requirement |
+| --- | --- | --- | --- |
+| `X-Road-Client` | Consumer | The subsystem that makes the request | MUST |
+| `X-Road-Id` | Consumer, or its Security Server if missing | Unique message ID, preferably a UUID. Both sides log it | SHOULD |
+| `X-Road-UserId` | Consumer | The user behind the request, starting with the ISO country code | MUST for personal data |
+| `X-Road-Issue` | Consumer | The case or application behind the request | SHOULD |
+| `X-Road-Service` | Security Server | The service that was called | Do not set |
+| `X-Road-Request-Id` | Security Server | Unique ID of the request | Do not set |
+| `X-Road-Request-Hash` | Provider's Security Server | Binds the response to the request | Do not set |
+| `X-Road-Error` | Security Server | Present only when the error comes from X-Road | Do not set |
+
+`Content-Type`, `Accept` and headers defined by the application pass through unchanged. `Host`, `User-Agent`, `Server` and connection headers such as `Keep-Alive` do not, so an API MUST NOT depend on them.
+
+### Provider Requirements
+
+| Area | Requirement |
+| --- | --- |
+| Service | One purpose and one service code for each service, in lowercase with hyphens, so that access is granted one by one |
+| Path | MUST start with the major version, such as `/v1`, and use plural nouns in lowercase with hyphens |
+| Methods | `GET` reads and MUST NOT change data, `POST` creates or checks, `PUT` replaces, `DELETE` removes |
+| Format | JSON in UTF-8, field names in camelCase, codes in uppercase |
+| Dates | ISO 8601, with times in UTC: `2026-12-16T10:15:00Z` |
+| Personal data | SHOULD be sent in a `POST` body, not in the path or query string, because URLs are logged. Return only what the consumer needs |
+| Validation | Check the type, length, format and allowed values of every field |
+| Versions | An incompatible change MUST have a new major version. Keep the old one for 6 months after the notice |
+| Description | One OpenAPI file for each service, version 3.0.x or exactly 3.1.0, with every operation, field, error and an example that uses test data |
+| Logging | Time, message ID, client, user, service and status code. MUST NOT log personal data |
+
+Start from the [OpenAPI template](portal/html/assets/openapi-template.yaml), which follows these rules.
+
+### Consumer Requirements
+
+- Keep the Security Server address, the client identifier and the service identifiers in configuration. They differ between test and production.
+- Call the Security Server from a back-end system, never from a browser. It does not support cross-origin requests (CORS).
+- Set a timeout on every call, and show the user a clear message when the exchange fails.
+- Do not repeat a request that changes data, unless the provider documents that this is safe.
+- Do not follow HTTP redirects automatically. X-Road returns them unchanged.
+- Log the `X-Road-Id` of every exchange.
+
+### Errors
+
+The header `X-Road-Error` shows where an error comes from. The HTTP status code alone does not.
+
+| `X-Road-Error` | Source | Body |
+| --- | --- | --- |
+| Absent | The provider's API | Problem Details ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html)), `application/problem+json` |
+| Present | A Security Server | X-Road's `type`, `message` and `detail` |
+
+An error from the API:
+
+```json
+{
+  "type": "urn:land-registry:problem:invalid-request",
+  "title": "Invalid request",
+  "status": 400,
+  "detail": "titleNumber is required",
+  "instance": "5ea48ae9-15c1-465a-be15-9b6ef2c7ef4a"
+}
+```
+
+`instance` is the X-Road message ID. Error texts MUST NOT contain personal data, stack traces or server names.
+
+| Status code | Meaning |
+| --- | --- |
+| `200`, `201` | Success. A business answer such as "the document is expired" is also a `200` |
+| `400` | The request is invalid |
+| `403`, `404`, `409` | Not allowed, not found, conflict |
+| `500`, `503` | The system failed or is unavailable |
+
+An error from X-Road, such as `server.serverproxy.access_denied`, means that the request was refused or could not be delivered. For the common codes and what to do, see [Client Systems](docs/service-development-guidelines.md#7-client-systems).
+
+### Connecting to the Security Server
+
+| Connection | Requirement in production |
+| --- | --- |
+| Consumer to its Security Server | Port 8443 with connection type **HTTPS**. Register the TLS certificate of the information system on the Security Server |
+| Provider's Security Server to the API | An HTTPS service URL with TLS certificate verification |
+| Ports 8080 and 8443 | Reachable only from the institution's own information systems, never from the internet |
+
+This environment uses HTTP on port 8080 for simplicity.
+
+### Integration Steps
+
+1. **Register** the information system as a subsystem of its institution.
+2. **Provider:** on the Security Server, add the service from its **OpenAPI 3 Description** and check its URL and timeout. Enable it, and grant access only to named subsystems.
+3. **Consumer:** set the connection type, register the TLS certificate and fetch the description of the service through X-Road:
+
+   ```http
+   GET /r1/EXAMPLE/GOV/2000/LandRegistry/getOpenAPI?serviceCode=land-titles HTTP/1.1
+   X-Road-Client: EXAMPLE/GOV/1000/Licensing
+   ```
+
+4. **Test through X-Road:** one valid request, one with invalid data, and one from a subsystem without access.
+5. **Repeat in production** only after the tests pass in the test environment.
+
+Before production, complete the [Compatibility Checklist](docs/service-development-guidelines.md#8-compatibility-checklist).
+
 ## Configuration
 
 Use these values when you configure the servers:
@@ -235,6 +377,30 @@ The script follows the NIIS Knowledge Base article [How to Empty the OCSP Cache 
 2. Moves the cached responses from `/var/cache/xroad` to `/tmp/ocsp-cache-<timestamp>` in the container.
 3. Starts `xroad-signer`. The software token stays logged in over the restart.
 4. Waits up to two minutes until new OCSP responses are in the cache.
+
+### Certificate Renewal
+
+The authentication certificates of the Security Servers and the signing certificates of their owners are valid for 30 days. The Security Servers renew them automatically with ACME, but only while the environment is running. Signing certificates that were requested with a CSR file are not renewed automatically.
+
+**Before they expire**
+
+1. Start the environment with `scripts/start-demo.sh` and leave it running. The renewal job runs every hour by default and renews a certificate when it is due.
+2. Check the new dates on the [Certificates](http://localhost:8300/#certificates) page of the portal. On each Security Server, **Keys and Certificates** shows the planned renewal date.
+
+**After they expire**
+
+Message exchange stops, but the members, services and access rights are kept. Do not rely on automatic renewal for a certificate that has already expired. `scripts/start-demo.sh` starts the containers but ends with an error until the certificates are replaced. On each Security Server:
+
+1. Add a **Signing** key for the owner member, order its certificate, and check that its OCSP status is good. Do this first: registering an authentication certificate needs a valid signing certificate.
+2. Add an **Authentication** key and order its certificate.
+3. Register the new authentication certificate, and activate it if it is not activated automatically.
+
+When both servers are done, run `scripts/start-demo.sh` again. When it reports `READY`, disable the expired certificates.
+
+The order pages are described in the [Configuration Guide](docs/configuration-guide.md#24-order-the-certificates-with-acme).
+
+> [!WARNING]
+> Do not delete the volumes to solve an expired certificate. This erases the whole X-Road configuration.
 
 ## Testing the Environment
 
@@ -318,6 +484,121 @@ To remove the containers and all volumes, including the CA, its keys and all X-R
 ```bash
 docker compose down -v
 ```
+
+## Production System Requirements
+
+This environment is for demonstration only. This section describes what a production X-Road ecosystem requires.
+
+> [!NOTE]
+> The minimum values come from the X-Road manuals. NIIS, which develops X-Road, does not publish production sizes. The recommended values are planning estimates: confirm them with a load test.
+
+### Architecture
+
+X-Road is distributed. Messages travel directly between the Security Servers of the consumer and the provider. The Central Server distributes the list of members and trust services, and does not carry messages.
+
+| Role | Runs |
+| --- | --- |
+| X-Road operator | Central Server, its database, management Security Servers, monitoring |
+| Trust service provider | Certification authority (CA), OCSP responder, timestamping authority (TSA) |
+| Member | Security Server and information systems |
+
+Test and production MUST be separate X-Road instances, each with its own Central Server and trust services.
+
+### Servers
+
+| Component | Quantity | Official minimum | Recommended for each server (estimate) |
+| --- | --- | --- | --- |
+| Central Server | 2 | 2 CPU cores, 2 GB RAM, 3 GB free disk | 2 vCPU, 8 GB RAM, 100 GB disk |
+| Central Server database (PostgreSQL) | 2 | – | 2 vCPU, 8 GB RAM, 100 GB disk |
+| Management Security Server | 2 | 2 CPU cores, 4 GB RAM, 3 GB free disk | 2 vCPU, 8 GB RAM, 100 GB disk |
+| Member Security Server | 1, or 2 for providers and critical services | 2 CPU cores, 4 GB RAM, 3 GB free disk | From 2 vCPU, 8 GB RAM, 100 GB disk |
+| Issuing CA | 2 | – | 4 vCPU, 8 GB RAM, 200 GB disk |
+| OCSP responder | 2 | – | 2 vCPU, 4 GB RAM |
+| Timestamping authority | 2 | – | 2 vCPU, 4 GB RAM |
+| Monitoring and logs | 1 | – | 4 vCPU, 16 GB RAM, 500 GB disk |
+
+- **Operating system:** Ubuntu 22.04 or 24.04 LTS, x86-64. Security Servers also run on Red Hat Enterprise Linux 8 or 9.
+- **Location:** place the two servers of each pair on different physical hosts, and at different sites if possible.
+- **Disk:** the message log decides the size of a Security Server. Move its archives to separate storage and keep them for the period the law requires.
+- **Trust services** are not needed if an accredited provider supplies them. The root CA stays offline.
+
+### Central Server
+
+- **Availability:** use two nodes with a replicated database. NIIS does not recommend a single server with a local database for production.
+- **Database failover:** promoting the standby database is manual by default. Automate it or write a procedure, and test it.
+- **Keys:** each node signs the global configuration with its own keys. Keep them in a hardware security module (HSM).
+- **Version:** all nodes run the same X-Road version, with synchronized clocks.
+- **Backup:** back up the configuration and the database every day, store the copies on another system, and test the restore.
+
+### Time Services
+
+A production environment needs two different services:
+
+| Service | Purpose | Requirements |
+| --- | --- | --- |
+| **Time synchronization (NTP)** | Keeps the clocks of all servers correct | At least two internal time servers. Four or more independent sources are preferable ([RFC 8633](https://www.rfc-editor.org/rfc/rfc8633.html)), one of them a satellite receiver or a national time service. Monitor the clock difference |
+| **Timestamping (TSA)** | Proves when a message was logged | Two servers that follow RFC 3161, with a certificate issued for timestamping (`id-kp-timeStamping`), approved on the Central Server |
+
+NTP does not replace the TSA: it gives no proof. The TSA also needs a correct clock.
+
+By default, Security Servers timestamp messages in batches. The load on the TSA therefore depends on the number of Security Servers, not on the number of messages.
+
+### Certificates and Keys
+
+- The CA MUST accept PKCS#10 requests, issue certificates that follow RFC 5280, and use RSA keys of at least 2048 bits with SHA-256 or stronger.
+- The OCSP responder MUST follow RFC 6960 and be available at all times.
+- Keep the CA, OCSP and TSA keys in an HSM. A member's keys can stay in the software token of its Security Server, protected by the token PIN, unless a law requires hardware.
+- Monitor expiry dates. ACME renews certificates automatically; without it, renew them by hand in time.
+
+### Tolerance to Outages
+
+If a central service fails, message exchange continues only for a limited time. These are the X-Road defaults:
+
+| Unavailable service | Exchange continues for about | Parameter |
+| --- | --- | --- |
+| Global configuration (Central Server) | 10 minutes | `confExpireIntervalSeconds` = 600 |
+| OCSP responder | 1 hour | `ocspFreshnessSeconds` = 3600 |
+| Timestamping authority | 4 hours | `acceptable-timestamp-failure-period` = 14400 |
+
+Monitoring MUST raise an alert well before these limits.
+
+### Network
+
+Block all traffic by default and allow only these TCP connections:
+
+| From | To | Port | Purpose |
+| --- | --- | --- | --- |
+| Security Servers | Security Servers | 5500, 5577 | Messages and OCSP responses |
+| Security Servers | Central Server | 80, 443 | Global configuration |
+| Security Servers | Central Server | 4001 | Registration of authentication certificates |
+| Management Security Servers | Central Server | 4002 | Management services |
+| Security Servers | OCSP responder, TSA | 80, 443 | Certificate status and timestamps |
+| CA | Security Servers | 80 | ACME challenge, only if ACME is used |
+| Information systems | Their own Security Server | 8443 | Requests, internal network only |
+| Administrators | Central Server, Security Servers | 4000 | Administration, internal network only |
+
+Servers also need NTP (UDP 123) to the time servers. Ports 4000, 8080 and 8443 MUST NOT be reachable from the internet.
+
+### Readiness Checklist
+
+- [ ] Test and production are separate instances.
+- [ ] The failure of one Central Server, database, OCSP and TSA server was tested.
+- [ ] Restoring a backup was tested.
+- [ ] All clocks are synchronized and monitored.
+- [ ] Alerts cover certificates, OCSP, timestamping, global configuration and disk space.
+- [ ] Message log archives are moved to separate storage.
+- [ ] A load test confirmed the server sizes.
+- [ ] Default passwords, PINs and self-signed TLS certificates were replaced.
+- [ ] Membership rules, responsibilities and incident contacts are agreed.
+
+### References
+
+- [Central Server Installation Guide](https://docs.x-road.global/Manuals/ig-cs_x-road_6_central_server_installation_guide.html) and [High Availability Installation Guide](https://docs.x-road.global/Manuals/ig-csha_x-road_6_ha_installation_guide.html)
+- [Security Server Installation Guide](https://docs.x-road.global/Manuals/ig-ss_x-road_v6_security_server_installation_guide.html)
+- [System Parameters User Guide](https://docs.x-road.global/Manuals/ug-syspar_x-road_v6_system_parameters.html)
+- [Security Architecture](https://docs.x-road.global/Architecture/arc-sec_x_road_security_architecture.html)
+- [Technical Requirements for Trust Service Providers](https://nordic-institute.atlassian.net/wiki/spaces/XRDKB/pages/16252930/What+Are+the+Technical+Requirements+for+Trust+Service+Providers)
+- [Data Exchange 101](https://docs.cdpi.dev/technical-notes/data-and-credentialing-infra/data-exchanges-system-to-system-data-sharing/data-exchange-101), from the Centre for Digital Public Infrastructure (CDPI)
 
 ## Credits
 
