@@ -13,9 +13,10 @@ Everything runs on one computer with Docker Compose. All data is fictional. This
 **Part 1: The Demonstration**
 
 1. [The Two Scenarios](#the-two-scenarios)
-2. [How It Works](#how-it-works)
-3. [Prerequisites](#prerequisites)
-4. [Getting Started](#getting-started)
+2. [Use Case](#use-case)
+3. [How It Works](#how-it-works)
+4. [Prerequisites](#prerequisites)
+5. [Getting Started](#getting-started)
    - [1. Get the Code](#1-get-the-code)
    - [2. Start the Containers](#2-start-the-containers)
    - [3. Check That It Runs](#3-check-that-it-runs)
@@ -23,26 +24,26 @@ Everything runs on one computer with Docker Compose. All data is fictional. This
    - [5. Run It](#5-run-it)
    - [Stop and Start Again](#stop-and-start-again)
    - [If Something Goes Wrong](#if-something-goes-wrong)
-5. [Where to Open Everything](#where-to-open-everything)
-6. [Running the Demonstration](#running-the-demonstration)
+6. [Where to Open Everything](#where-to-open-everything)
+7. [Running the Demonstration](#running-the-demonstration)
 
 **Part 2: Environment Reference**
 
-7. [Containers](#containers)
-8. [Members and Services](#members-and-services)
-9. [Adding Your Own Service](#adding-your-own-service)
-10. [Configuration](#configuration)
+8. [Containers](#containers)
+9. [Members and Services](#members-and-services)
+10. [Adding Your Own Service](#adding-your-own-service)
+11. [Configuration](#configuration)
     - [Configuration Files](#configuration-files)
     - [CA Certificates](#ca-certificates)
     - [OCSP Cache](#ocsp-cache)
     - [Certificate Renewal](#certificate-renewal)
-11. [Testing the Environment](#testing-the-environment)
+12. [Testing the Environment](#testing-the-environment)
     - [Sending Requests](#sending-requests)
-12. [Volumes and Resetting](#volumes-and-resetting)
+13. [Volumes and Resetting](#volumes-and-resetting)
 
 **Part 3: Integration and Production**
 
-13. [API Integration Specification](#api-integration-specification)
+14. [API Integration Specification](#api-integration-specification)
     - [Integration Model](#integration-model)
     - [Request Format](#request-format)
     - [X-Road Headers](#x-road-headers)
@@ -51,7 +52,7 @@ Everything runs on one computer with Docker Compose. All data is fictional. This
     - [Errors](#errors)
     - [Connecting to the Security Server](#connecting-to-the-security-server)
     - [Integration Steps](#integration-steps)
-14. [Production System Requirements](#production-system-requirements)
+15. [Production System Requirements](#production-system-requirements)
     - [Architecture](#architecture)
     - [Message Logs and Archives](#message-logs-and-archives)
     - [Servers](#servers)
@@ -65,8 +66,8 @@ Everything runs on one computer with Docker Compose. All data is fictional. This
 
 **About This Project**
 
-15. [Credits](#credits)
-16. [License](#license)
+16. [Credits](#credits)
+17. [License](#license)
 
 ## The Two Scenarios
 
@@ -80,6 +81,12 @@ Everything runs on one computer with Docker Compose. All data is fictional. This
 - **SERVE** (business registration) and the **Tax Authority** (Ministry of Finance) are simulations. They are not connected to the real systems.
 
 Each institution answers only the question. DNRN never sends the holder's personal data, and the Tax Authority never says how much a company owes. DNTT sends the person's full name and date of birth with a document number, because a number alone would also confirm somebody else's document.
+
+## Use Case
+
+An applicant should not have to prove what another institution already knows. In this demonstration, DNTT checks an identity card with DNRN, the institution that issued it, instead of relying only on the document presented. The answer comes from the source, contains only what is needed, and leaves a signed record on both sides.
+
+Read the full [use case](docs/use-case.md): the problem, the solution, the expected benefits, and what a real pilot should measure.
 
 ## How It Works
 
