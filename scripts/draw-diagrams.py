@@ -3,8 +3,8 @@ Run:  python3 scripts/draw-diagrams.py"""
 import os
 from html import escape
 
-INK, INK2, MUTED, BORDER = "#1d2021", "#3d4245", "#5c6165", "#b9b3a7"
-ACCENT, ACCENT_SOFT, MARK, MARK_SOFT = "#9b1c1f", "#fbf1ef", "#ffd34d", "#fff6d9"
+INK, INK2, MUTED, BORDER = "#1e1638", "#3f3857", "#5f5877", "#b3a8d3"
+ACCENT, ACCENT_SOFT, MARK, MARK_SOFT = "#663cdc", "#f3effd", "#cbbcf8", "#efe9fd"
 FONT = "Segoe UI, Helvetica, Arial, sans-serif"
 
 
@@ -160,7 +160,7 @@ def architecture(path):
     s.text(30, 38, "X-Road ecosystem architecture", 24, 700)
     s.text(30, 62, "Messages travel directly between Security Servers. The central services distribute trust; they never carry messages.", 13.5, 400, MUTED)
     r = 170
-    panel(s, 30, 86, 710, 250, "X-Road operator", "Registers members, approves trust services, publishes the global configuration", "#fdf6f5", ACCENT)
+    panel(s, 30, 86, 710, 250, "X-Road operator", "Registers members, approves trust services, publishes the global configuration", "#faf8ff", ACCENT)
     node(s, "server", 120, r, "Central Server × 2", ["both active"])
     node(s, "db", 290, r, "Database × 2", ["primary, standby"])
     node(s, "server", 460, r, "Management", ["Security Server × 2"])
@@ -225,7 +225,7 @@ def topology(path):
         s.rect(ix, 126, 210, 138, "#f4f8f4", GREEN, 1.2, 6)
         s.text(ix + 105, 145, "Internal network", 12, 700, GREEN, "middle")
         node(s, "server", ix + 105, 155, "Information system", ["never public"], 46)
-        s.rect(dx, 126, 210, 138, "#fdf6f5", ACCENT, 1.2, 6)
+        s.rect(dx, 126, 210, 138, "#faf8ff", ACCENT, 1.2, 6)
         s.text(dx + 105, 145, "DMZ", 12, 700, ACCENT, "middle")
         node(s, "server", dx + 105, 155, "Security Server", ["1 or 2"], 46)
         fx = x + 610 if not flip else x + 130
@@ -261,7 +261,7 @@ def topology(path):
     label(s, 800, 572, "fiber, two paths", BLUE)
 
     zones = [
-        (620, 128, "#fdf6f5", ACCENT, "Public services (DMZ)", ["Reachable from outside,", "only on X-Road, OCSP", "and TSA ports"],
+        (620, 128, "#faf8ff", ACCENT, "Public services (DMZ)", ["Reachable from outside,", "only on X-Road, OCSP", "and TSA ports"],
          [("server", "Central Server", 1), ("server", "Management SS", 1), ("server", "OCSP", 1), ("server", "TSA", 1)]),
         (762, 128, "#f4f8f4", GREEN, "Internal servers", ["Never reachable from", "the internet. Database and", "CA in separate zones"],
          [("db", "Database", 1), ("server", "Issuing CA", 1)]),
