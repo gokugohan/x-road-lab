@@ -6,6 +6,8 @@ Everything runs on one computer with Docker Compose. All data is fictional. This
 
 ![The portal home page at http://localhost:8300, showing all eight components online and the X-Road path from DNTT to DNRN ready](docs/portal-overview.png)
 
+**Want to run it?** Go to [Getting Started](#getting-started).
+
 ## Contents
 
 **Part 1: The Demonstration**
@@ -14,6 +16,13 @@ Everything runs on one computer with Docker Compose. All data is fictional. This
 2. [How It Works](#how-it-works)
 3. [Prerequisites](#prerequisites)
 4. [Getting Started](#getting-started)
+   - [1. Get the Code](#1-get-the-code)
+   - [2. Start the Containers](#2-start-the-containers)
+   - [3. Check That It Runs](#3-check-that-it-runs)
+   - [4. Configure X-Road](#4-configure-x-road)
+   - [5. Run It](#5-run-it)
+   - [Stop and Start Again](#stop-and-start-again)
+   - [If Something Goes Wrong](#if-something-goes-wrong)
 5. [Where to Open Everything](#where-to-open-everything)
 6. [Running the Demonstration](#running-the-demonstration)
 
@@ -92,43 +101,105 @@ SERVE and the Tax Authority share `ss-moj` with DNRN only to keep the demonstrat
 
 ## Prerequisites
 
-- **Computer:** 4 vCPUs, 16 GB of RAM and 30 GB of free disk space
+- **Computer:** 4 vCPUs, 16 GB of RAM and 30 GB of free disk space. The X-Road images are built for x86-64 (Intel or AMD); ARM computers, such as Apple silicon Macs, have to emulate it, which is slower and not tested here
 - **Operating system:** Linux, macOS, or Windows with WSL 2. The scripts in `scripts/` need bash
 - **Software:** Git, Docker and a recent Docker Compose (2.17 or later)
 - **Network:** an Internet connection, to download the images
 
 ## Getting Started
 
-**The first time**
+Follow these steps to run the lab on your own computer. The first time, you also configure X-Road by hand, which is part of the demonstration. Check the [Prerequisites](#prerequisites) first.
 
-1. Get the code. Give the folder a name, because the name of the repository starts with a hyphen:
+### 1. Get the Code
+
+**With Git** (recommended):
+
+```bash
+git clone https://github.com/gokugohan/x-road-lab.git
+cd x-road-lab
+```
+
+**Without Git:** on the GitHub page, press **Code → Download ZIP**, extract the file, and open a terminal in the folder `x-road-lab-main`.
+
+> [!TIP]
+> **On Windows**, use the Ubuntu (WSL 2) terminal for every command in this guide. In Docker Desktop, turn on **Settings → Resources → WSL integration** for Ubuntu. Keep the project in the Linux file system, for example in `~/x-road-lab`, not under `/mnt/c`.
+
+### 2. Start the Containers
+
+```bash
+docker compose up -d
+```
+
+The first start downloads several gigabytes of images and builds the apps, so it can take a long time. After that, the X-Road servers need about 5 minutes to start.
+
+### 3. Check That It Runs
+
+```bash
+docker compose ps
+```
+
+All 12 containers must be running. Then open:
+
+- The portal: <http://localhost:8300>. It shows the status of each component.
+- The Central Server: <https://localhost:4000>. The browser warns about the certificate because it is self-signed. This is expected here.
+
+If the Central Server does not open yet, wait a few minutes and try again.
+
+### 4. Configure X-Road
+
+A new environment has no members, certificates or services. The apps start, but they cannot reach each other until you finish this step:
+
+1. Export the certificates of the test CA:
 
    ```bash
-   git clone https://github.com/gokugohan/x-road-lab.git x-road-lab
-   cd x-road-lab
+   scripts/export-ca-certs.sh
    ```
 
-2. Start the containers:
+2. Follow the [Configuration Guide](docs/configuration-guide.md), from [1. Central Server](docs/configuration-guide.md#1-central-server). The driver's license scenario works after this.
+3. Optional: add SERVE and the Tax Authority with the [Company Transport License](docs/transport-license.md) guide.
 
-   ```bash
-   docker compose up -d
-   ```
+You do this only once. Docker keeps the configuration in volumes.
 
-3. Configure X-Road with the [Configuration Guide](docs/configuration-guide.md). The driver's license scenario works after this step.
-4. Add SERVE and the Tax Authority with the [Company Transport License](docs/transport-license.md) guide.
+### 5. Run It
 
-A new environment has no X-Road members, certificates or services. The apps start, but they cannot reach each other until you finish steps 3 and 4.
-
-**Every other time**
+Check that everything works:
 
 ```bash
 scripts/start-demo.sh
 ```
 
-The script starts the containers, waits for the servers (about 6 minutes), empties the OCSP caches if a Security Server reports that it has no authentication certificate, which is usual after a restart, and checks that DNTT can call DNRN.
+When it reports `READY`, continue with [Running the Demonstration](#running-the-demonstration).
+
+### Stop and Start Again
+
+Stop the lab without losing the configuration:
+
+```bash
+docker compose stop
+```
+
+Start it again with `scripts/start-demo.sh`. The script starts the containers, waits for the servers, empties the OCSP caches if a Security Server reports that it has no authentication certificate, which is usual after a restart, and checks that DNTT can call DNRN.
+
+Certificates last 30 days and renew only while the lab is running. If it was stopped for longer, see [Certificate Renewal](#certificate-renewal).
+
+> [!CAUTION]
+> `docker compose down -v` deletes the whole configuration. Use it only to start again from the beginning.
+
+### If Something Goes Wrong
+
+| Problem | Solution |
+| --- | --- |
+| `port is already allocated` | Another program uses one of the ports 1000, 1080, 1443, 2000, 2080, 2443, 4000, 8100, 8200, 8300 or 8888. Stop it, or change the first port number in [`compose.yaml`](compose.yaml) |
+| `$'do\r'` or `\r` in the log of an X-Road server | Windows line endings. Clone the repository again: the current version prevents this |
+| `Permission denied` when you run a script | `chmod +x scripts/*.sh` |
+| A server keeps restarting or is very slow | Give Docker more memory, and look at the log: `docker logs <container>` |
+| `Security server has no authentication certificate` | Run `scripts/clear-ocsp-cache.sh ss-mtc` and `scripts/clear-ocsp-cache.sh ss-moj`, then try again |
+| An error when one system calls another | See [Troubleshooting](docs/configuration-guide.md#65-troubleshooting) in the Configuration Guide |
 
 > [!WARNING]
 > The Central Server and Certificate Authority (CA) images are intended for testing only. Do not use them in production.
+
+[Back to contents](#contents)
 
 ## Where to Open Everything
 
