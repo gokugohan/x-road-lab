@@ -194,18 +194,19 @@ def architecture(path):
             xs = [x + 600, x + 370, x + 120]
         app, sec, arc = xs
         node(s, "server", app, my + 108, "Information system", ["never public"])
-        node(s, "server", sec, my + 108, "Security Server", ["2 for critical services"], color=ACCENT)
-        node(s, "db", arc, my + 108, "Archive", ["message logs"])
+        node(s, "server", sec, my + 108, "Security Server", ["stores its message log", "and archive files"], color=ACCENT)
+        node(s, "storage", arc, my + 108, "Backup storage", ["long-term copies of", "the archive files"])
         d = 1 if app < sec else -1
         s.line([(app + 30 * d, my + 133), (sec - 30 * d, my + 133)], GREEN, 2, None, "arr", True)
         label(s, (app + sec) / 2, my + 124, "HTTPS", GREEN)
         s.line([(sec + 30 * d, my + 133), (arc - 28 * d, my + 133)], INK, 1.5, "4 3", "arr")
+        label(s, (sec + arc) / 2, my + 124, "copies archive files")
         s.line([(sec, ny + 56), (sec, my + 104)], ACCENT, 2, "7 4", "arr-r")
     a, b = 370, 1130
     s.line([(a + 14, my + 104), (a + 14, my + 76), (b - 14, my + 76), (b - 14, my + 104)], BLUE, 3, None, "arr-b", True)
     label(s, 750, my + 81, "X-Road messages 5500, 5577  ·  signed, encrypted, logged", BLUE, 12.5)
     legend(s, 822, [(BLUE, None, "Messages between members"), (ACCENT, "7 4", "Trust and configuration"),
-                    (GREEN, None, "Inside an institution"), (INK, "4 3", "Signing and archiving")])
+                    (GREEN, None, "Inside an institution"), (INK, "4 3", "Signing, copying archive files")])
     s.save(path)
 
 

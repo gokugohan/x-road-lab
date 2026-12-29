@@ -44,6 +44,7 @@ Everything runs on one computer with Docker Compose. All data is fictional. This
     - [Integration Steps](#integration-steps)
 14. [Production System Requirements](#production-system-requirements)
     - [Architecture](#architecture)
+    - [Message Logs and Archives](#message-logs-and-archives)
     - [Servers](#servers)
     - [Central Server](#central-server)
     - [Time Services](#time-services)
@@ -564,6 +565,20 @@ X-Road is distributed. Messages travel directly between the Security Servers of 
 
 Test and production MUST be separate X-Road instances, each with its own Central Server and trust services.
 
+### Message Logs and Archives
+
+Each Security Server stores its own message log and archive files. The consumer's and the provider's Security Server each keep their own record of every exchange. No central database holds the messages.
+
+| Step | Where | What happens by default |
+| --- | --- | --- |
+| 1. Message log | The Security Server's own database | Every message is saved with its signature, then timestamped. Archived records are deleted after 30 days |
+| 2. Archive files | The Security Server's own disk, in `/var/lib/xroad/` | Every 6 hours, timestamped records are saved as signed documents in ZIP files |
+| 3. Backup storage | Separate storage of the same institution | Nothing. The institution must set up the copy, for example with `archive-transfer-command` |
+
+In the diagram, **Backup storage** is step 3. It is not an X-Road component, and X-Road works without it. It is recommended because the archive files otherwise fill the disk of the Security Server and are lost if that server is lost.
+
+The message log can contain personal data. Protect the archive files and their copies like the original data: encrypt them, limit access, and delete them when the legal retention period ends.
+
 ### Servers
 
 | Component | Quantity | Official minimum | Recommended for each server (estimate) |
@@ -579,7 +594,7 @@ Test and production MUST be separate X-Road instances, each with its own Central
 
 - **Operating system:** Ubuntu 22.04 or 24.04 LTS, x86-64. Security Servers also run on Red Hat Enterprise Linux 8 or 9.
 - **Location:** place the two servers of each pair on different physical hosts, and at different sites if possible.
-- **Disk:** the message log decides the size of a Security Server. Move its archives to separate storage and keep them for the period the law requires.
+- **Disk:** the message log decides the size of a Security Server. Copy its archive files to separate storage, see [Message Logs and Archives](#message-logs-and-archives).
 - **Trust services** are not needed if an accredited provider supplies them. The root CA stays offline.
 
 ### Central Server
@@ -659,7 +674,7 @@ Servers also need NTP (UDP 123) to the time servers. Ports 4000, 8080 and 8443 M
 - [ ] Restoring a backup was tested.
 - [ ] All clocks are synchronized and monitored.
 - [ ] Alerts cover certificates, OCSP, timestamping, global configuration and disk space.
-- [ ] Message log archives are moved to separate storage.
+- [ ] Archive files are copied from each Security Server to separate storage.
 - [ ] A load test confirmed the server sizes.
 - [ ] Default passwords, PINs and self-signed TLS certificates were replaced.
 - [ ] Membership rules, responsibilities and incident contacts are agreed.
@@ -668,6 +683,7 @@ Servers also need NTP (UDP 123) to the time servers. Ports 4000, 8080 and 8443 M
 
 - [Central Server Installation Guide](https://docs.x-road.global/Manuals/ig-cs_x-road_6_central_server_installation_guide.html) and [High Availability Installation Guide](https://docs.x-road.global/Manuals/ig-csha_x-road_6_ha_installation_guide.html)
 - [Security Server Installation Guide](https://docs.x-road.global/Manuals/ig-ss_x-road_v6_security_server_installation_guide.html)
+- [Security Server User Guide](https://docs.x-road.global/Manuals/ug-ss_x-road_6_security_server_user_guide.html), with the message log and its archives
 - [System Parameters User Guide](https://docs.x-road.global/Manuals/ug-syspar_x-road_v6_system_parameters.html)
 - [Security Architecture](https://docs.x-road.global/Architecture/arc-sec_x_road_security_architecture.html)
 - [Technical Requirements for Trust Service Providers](https://nordic-institute.atlassian.net/wiki/spaces/XRDKB/pages/16252930/What+Are+the+Technical+Requirements+for+Trust+Service+Providers)
